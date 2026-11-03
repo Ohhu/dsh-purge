@@ -35,3 +35,6 @@ default-prompt-inject.md
 
 # 本机回滚备份（会话日志 / workspace.json / 宿主副本），不进仓库
 /.purge-backup/
+
+# 本机临时下载 / 解包 / 还原备份，不进仓库
+/.tmp/

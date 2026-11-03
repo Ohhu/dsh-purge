@@ -25,7 +25,10 @@
 # ── identity ────────────────────────────────────────────────────────────────
 
 # The preset's own persona, shadowing the deployment default for this agent.
-# `{{model}}` and `{{cwd}}` resolve from the agent's own route and workspace.
+# `{{model}}` resolves from the agent's own route. Do NOT write `{{cwd}}` here:
+# since 0.2.1-rc.5 the host registers only `provider` / `model`, and an unknown
+# reference fails the whole render. The working directory suffix is supplied by
+# the plugin as literal text instead.
 - id: persona
   name: '@deepseek-ai/dsh-persona'
   config:

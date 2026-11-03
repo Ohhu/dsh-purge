@@ -28,7 +28,11 @@
   config:
     includeHarnessIdentity: false
     personaPrefix: ""
-    personaSuffix: Your working directory is {{cwd}}.
+    # 0.2.1-rc.5 起宿主只注册 provider / model 两个提示词变量：这里写 `{{cwd}}`
+    # 会在每条消息渲染时抛 unknown prompt variable，整条发送直接失败。
+    # 工作目录后缀改由插件在 system-prompt/assemble 里以字面量补上（lib/identity.js
+    # 的 cwdSuffixText），本文件保持空串、不要引用任何变量。
+    personaSuffix: ""
 
 - id: dsh-purge
   inject: [systemPrompt, tools]

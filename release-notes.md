@@ -1,3 +1,41 @@
+# 1.1.74
+
+## 中文
+
+- 版本 **1.1.74**：应用/还原只作用于**当前插件所在的宿主**，不再连带改写别的安装。
+- 根因：`enumeratePatchAiBases()` 一次枚举 desktop 安装 + 所有 profile + npm 全局，桌面端点一次「应用」会同时改写 `~/.dsh/profiles` 下 web 端正在加载的包 —— 两边本该互不影响的行为被一起改掉（客户端插件影响 web 端）。
+- 修法：新增 `selfHostAiBases()`，按宿主面只取自身包根（桌面取当前安装的 `resources/app` 及同安装嵌套根，web 取 `DSH_BASE` / 启动器旁 / profile 解析结果）；`enumeratePatchAiBases()` 默认走这一支。
+- 旧的全量枚举保留为 `enumerateAllAiBases()`，需要跨宿主写入时设 `DSH_PURGE_ALL_HOSTS=1` 或传 `{ allHosts: true }`。
+- 桌面面拿不到自身根时不再回退到 profiles 根（那是 web 宿主），避免"找不到桌面安装就去改 web"。
+
+## English
+
+- **1.1.74**: apply/revert now touches **only the host this plugin is running in**.
+- Root cause: `enumeratePatchAiBases()` enumerated the desktop install, every profile, and npm-global at once, so one Apply on the desktop rewrote the very packages the web host loads from `~/.dsh/profiles`.
+- Fix: new `selfHostAiBases()` returns only the current surface's package root (desktop: the running install's `resources/app` plus nested roots inside it; web: `DSH_BASE` / launcher-adjacent / profile resolution). `enumeratePatchAiBases()` now defaults to it.
+- The old sweep is kept as `enumerateAllAiBases()` behind `DSH_PURGE_ALL_HOSTS=1` or `{ allHosts: true }`.
+- The desktop surface no longer falls back to the profiles root when its own root is missing.
+
+# 1.1.73
+
+## 中文
+
+- 版本 **1.1.73**：修复 1.1.72 在 rc.5 上「发消息提示 `unknown prompt variable "{{cwd}}"`」。
+- 根因：rc.5 的提示词变量表只注册 `provider` / `model`，`cwd` 已移除；1.1.72 仍把工作目录写成 `personaSuffix: Your working directory is {{cwd}}.`，渲染时直接抛错，整条消息发不出去。
+- 修法：`cordis.patch.yml` 的 `personaSuffix` 改空串；工作目录后缀由 `lib/identity.js` 在 `system-prompt/assemble` 里按会话 cwd 写成**字面量**（`interpolate: false`），不再依赖宿主变量表。
+- 兜底：组装结果里补 `variables.cwd`，旧配置 / 用户预设里残留的 `{{cwd}}` 也能渲染，不再整条发送失败。
+- 清掉 `lib/core.js` 里无人引用、仍带 `{{cwd}}` 的 persona 常量；红队预设注释不再声称 `{{cwd}}` 可解析。
+- `dshTarget` 更正为 `0.2.1-rc.5`。
+
+## English
+
+- **1.1.73**: fixes the rc.5 failure where every message died with `unknown prompt variable "{{cwd}}"`.
+- Root cause: rc.5 registers only `provider` / `model` as prompt variables; `cwd` is gone. 1.1.72 still wrote `personaSuffix: Your working directory is {{cwd}}.`, so rendering threw and the message was never sent.
+- Fix: `personaSuffix` is now empty; `lib/identity.js` writes the working-directory suffix as **literal text** (per-session cwd, `interpolate: false`) during `system-prompt/assemble`, independent of the host variable registry.
+- Safety net: the rewritten assembly carries `variables.cwd`, so a stale `{{cwd}}` left in an old config or user preset still renders instead of failing the send.
+- Removed the unreferenced `{{cwd}}` persona constants from `lib/core.js`; the red-team preset comment no longer claims `{{cwd}}` resolves.
+- `dshTarget` corrected to `0.2.1-rc.5`.
+
 # 1.1.72
 
 ## 中文

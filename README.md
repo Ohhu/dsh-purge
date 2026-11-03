@@ -533,6 +533,15 @@ flowchart LR
 
 npm 全局安装不补。密封的 `host-commands` / `runtime-commands` 只清洗，不注入。
 
+**应用范围只限当前这个宿主自己的包树。** 补丁是磁盘级源码改写，装在哪端就只改哪端解析到的 `@deepseek-ai`：
+
+- web 面：`DSH_BASE` → 当前运行进程的模块路径 → `~/.dsh` profile 解析结果 → 启动器旁 / `npm prefix` → `npm root -g`；
+- 桌面面：当前运行的官方安装（`resources/app` 或解包目录）及其同安装内的嵌套包根。
+
+桌面端里点一次「应用」不会连带改写 `~/.dsh/profiles` 下 web 端正在加载的包，反之亦然；还原同样只作用于当前宿主。
+
+需要一次写全部宿主（迁移、多端同步）时设 `DSH_PURGE_ALL_HOSTS=1`，恢复 1.1.73 及以前的全量枚举行为。
+
 找不到目标时提示设置 `DSH_BASE` / `DSH_DESKTOP_INSTALL`，不改文件。
 
 ---
