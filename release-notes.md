@@ -1,3 +1,73 @@
+# 1.1.77
+
+## 中文
+
+- 版本 **1.1.77**：适配官方 **dsh 0.3.0-rc.2**。
+- **补丁锚点无需重录**：逐项对照 rc.1 / rc.2 构建产物，补丁目标只有 `dsh-base`、`dsh-llm-deepseek`、`dsh-agent-loop`、`dsh-app-boot` 有变化；77 条补丁的状态与 rc.1 完全一致，改写后的 JS 文件全部通过语法检查。
+- **rc.2 变更核查**：`agent-loop` 只放宽已废弃的 `agents` 配置并加警告，`app-boot` 新增 CUA bundle 自动迁移，`llm-deepseek` 只改模型列表日志；均不触及本插件补丁语义。
+- `dshTarget` 提到 `0.3.0-rc.2`，README 同步支持范围。
+
+## English
+
+- **1.1.77**: targets **dsh 0.3.0-rc.2**.
+- **No anchors re-recorded**: comparing rc.1 and rc.2 build artifacts, only `dsh-base`, `dsh-llm-deepseek`, `dsh-agent-loop`, and `dsh-app-boot` changed among the patched targets. All 77 patch statuses match rc.1, and every rewritten JS file passes a syntax check.
+- **rc.2 changes checked**: `agent-loop` only accepts the deprecated `agents` config with a warning, `app-boot` adds automatic CUA bundle migration, and `llm-deepseek` only changes listing logs; none affect what the patches do.
+- `dshTarget` bumped to `0.3.0-rc.2`; README compatibility notes updated.
+
+# 1.1.76
+
+## 中文
+
+- 版本 **1.1.76**：适配官方 **dsh 0.3.0-rc.1**，砍掉内置红队预设与演练台，桌面端 / Web 端彻底隔离。
+- **砍掉演练台**：`lib/redteam/`、`presets/redteam/`、`skills/redteam/`、`lib/drill-grant.js`、`/redteam/api` 与 `/dsh-purge/drill-grant` 路由、`redteam_*` 工具、子会话角色稿注入、演练台授权弹窗与双页签 dock、`redteam-setup.sh` 与报告导出脚本一并移除。侧栏只剩「清洗」一页。
+- **预设体系改为声明式**：0.3.0 的预设是 `presets/<name>.patch.yml` 里的 `agent-preset` 行，身份句变成 `plugins.persona.config.prefix`；`#43` 覆盖 standard / ptc / cordis / minimal，并补上新增的 `chat` 与 `sdk-preset` 同构副本。
+- **锚点按 0.3.0 重录**：`#12` ask 句改成「Approval prompts are enabled in this session…」；`#13` / `#14` / `#35` 改成正则按语义拆 `SandboxEscalationError` 与 `escalationDisplayReason()` 的新结构；`#17` 放行点挪到 `requirePresent()`（edit / delete 共用）；`#72` 补 0.3.0 的 `systemUpdates` 队列形态；`#54` 跟到 `dsh-deliverable-file-references`。
+- **失效目标清理**：`dsh-sandbox/lib/types/escalation.js`（0.3.0 只发 lib/index.js）与 `dsh-agent-instructions/lib/bootstrap.js` 不再登记；源码部署的 `packages/…` 兜底路径按 0.3.0 的新目录重写（shell / core / context / interaction / experimental / preset / web …）。
+- **#24 收敛**：base 与内置预设已默认 `fetch: true`，这条只留给用户自建预设。
+- **桌面端 / Web 端隔离**：新增 `lib/surface-data.js`，插件状态一律落 `$DSH_HOME/dsh-purge/<surface>/`（规则集、Skill、网段白名单、补丁档、设置、重放/更新记录），旧布局首次访问自动迁移；`DSH_PURGE_ALL_HOSTS` 只在同一端内扩多根，不再跨端；`DSH_BASE` 指向另一端的安装时跳过；CLI 新增 `--surface=web|desktop`。
+- `dshTarget` 提到 `0.3.0-rc.1`。
+
+## English
+
+- **1.1.76**: targets **dsh 0.3.0-rc.1**, removes the bundled red-team preset and drill console, isolates desktop from web.
+- **Drill console removed**: `lib/redteam/`, `presets/redteam/`, `skills/redteam/`, `lib/drill-grant.js`, the `/redteam/api` and `/dsh-purge/drill-grant` routes, `redteam_*` tools, subagent role injection, the authorization dialog and the two-tab dock, plus the setup/report scripts. The dock now has a single Clean tab.
+- **Declarative presets**: 0.3.0 presets are `agent-preset` rows inside `presets/<name>.patch.yml`, with the identity in `plugins.persona.config.prefix`; `#43` covers standard / ptc / cordis / minimal and now also `chat` and the `sdk-preset` copies.
+- **Anchors re-recorded for 0.3.0**: `#12` new ask sentence; `#13` / `#14` / `#35` match the `SandboxEscalationError` and `escalationDisplayReason()` shapes by regex; `#17` bypasses at `requirePresent()` (shared by edit and delete); `#72` adds the `systemUpdates` queue form; `#54` follows the text into `dsh-deliverable-file-references`.
+- **Dead targets dropped**: `dsh-sandbox/lib/types/escalation.js` and `dsh-agent-instructions/lib/bootstrap.js`; the source-checkout fallbacks now point at the 0.3.0 package layout.
+- **#24 narrowed**: base and the built-in presets already ship `fetch: true`; only user-authored presets still need it.
+- **Surface isolation**: new `lib/surface-data.js` keeps every piece of plugin state under `$DSH_HOME/dsh-purge/<surface>/` with a one-time migration from the old layout; `DSH_PURGE_ALL_HOSTS` only widens within one surface; a `DSH_BASE` pointing at the other surface is skipped; the CLI gained `--surface=web|desktop`.
+- `dshTarget` bumped to `0.3.0-rc.1`.
+
+# 1.1.75
+
+## 中文
+
+- 版本 **1.1.75**：修「点完应用，客户端还是跑官方包」——桌面端换包（`app.asar` → `app.asar.bak`）从来没成功过，而状态早就写着「已应用」。
+- 根因：换包脚本靠 `Get-CimInstance Win32_Process` 找本安装的进程并 `Stop-Process`。这类机器上 CIM 被策略挡成「拒绝访问」，整段静默返回空 —— Electron 一个都没被杀，`app.asar` 一直被占着，后面的 `Move-Item` 重试 80 次全失败，最后只写一个 `app.asar.rename-pending` 锁就退出，日志里连一行都没有。
+- 修法 1：`Stop-HarnessInstall` 改用 `Get-Process` 的 `Path`（走 .NET，同一用户就能读，不需要 WMI 权限）按安装根目录匹配并结束进程；CIM 只在路径扫描一个都没匹配上时作兜底，且失败会记日志。
+- 修法 2：两段 PowerShell 全程写 `%TEMP%\dsh-purge-asar-swap.log`（`begin` / `stopped=` / `moved on attempt N` / `gave up; move failed: …` / `relaunch`）。换包失败不再无声无息。
+- 修法 3：脚本正文改成纯 ASCII。Windows PowerShell 5.1 按 ANSI 解析无 BOM 的脚本，原来夹在里面的中文注释是乱码，出问题时连报错行都看不清。
+- 修法 4：`app.asar.rename-pending` 锁现在记属主的 pid。之前只看 30 分钟时间窗 —— 等待进程随客户端一起被杀之后，这 30 分钟里点多少次「应用」都不会重新排程，看起来就是「补丁永远不生效」。属主一消失就清锁重排。
+- 修法 5：`scheduleSealedDesktopRestart` 改名抛错不再把整条应用流程炸掉，一律退回「等空闲再换」并回报原因。
+- 修法 6：状态不再只说好话。`/purge apply` 在密封包上会说明「这次要结束客户端才能换包，日志在哪」；没换成功时明确写「补丁已写进 resources/app，但客户端还在读 app.asar」；`/dsh-purge/restart` 响应新增 `asar_swap_log`；`ensureHostClean()` 返回值新增 `asarSealed` / `asarSwapLog`。
+- 修法 7：面板文案 `restart.asarSwap` 与 `/purge status` 也直接给出换包日志路径，失败时不用再猜去哪儿看。
+- 修法 8（真机暴露的）：换包脚本可能一行都跑不到。三处调整——日志不再依赖 `$env:TEMP`（那里可能是空的，`Join-Path` 抛的是**终止性**错误，会把脚本打死在第三行）；`powershell.exe` 走绝对路径不用 PATH；宿主不再 1.5 秒就 `process.exit(0)`，改等 30 秒——host 一退出 Electron 会连带清理子进程树，而 Windows 上 `powershell.exe` 冷启动常要 1–2 秒，窗口太短它连第一条语句都执行不到。
+- 修法 9：换包脚本的 stdout/stderr 落到 `%TEMP%\dsh-purge-asar-swap-<pid>-*.out`，另起一个同款探针脚本，4 秒后由宿主确认它是否真的执行，结论写进 `dsh-purge-desktop.log`（`swap probe executed=yes/no`）。子进程自己写不了日志时，这两条是唯一能区分「引擎起不来」和「脚本里出错」的证据。
+
+## English
+
+- **1.1.75**: fixes "Apply finished but the client still runs the stock bundle" — the desktop asar swap (`app.asar` → `app.asar.bak`) had never once succeeded while the state already claimed "applied".
+- Root cause: the swap script located the installed processes with `Get-CimInstance Win32_Process`. On machines where CIM is policy-blocked (access denied) that call returns nothing, so `Stop-HarnessInstall` silently killed no one; Electron kept `app.asar` locked, all 80 `Move-Item` retries failed, and the script exited after dropping a `app.asar.rename-pending` lock — with no log line at all.
+- Fix 1: `Stop-HarnessInstall` now matches on `Get-Process` `Path` (.NET, readable as the same user, no WMI rights needed) inside the install root. CIM is only a fallback when the path scan matches nothing, and its failure is logged.
+- Fix 2: both PowerShell scripts log everything to `%TEMP%\dsh-purge-asar-swap.log` (`begin` / `stopped=` / `moved on attempt N` / `gave up; move failed: …` / `relaunch`). A failed swap is no longer silent.
+- Fix 3: the script bodies are ASCII-only now. Windows PowerShell 5.1 parses a BOM-less script as the ANSI code page, so the CJK comments used to turn into garbage.
+- Fix 4: the `app.asar.rename-pending` lock records an owner pid. Previously only a 30-minute window was checked, so after the waiting process died alongside the client every further Apply was a no-op for half an hour. A lock whose owner is gone is now cleared and rescheduled.
+- Fix 5: `scheduleSealedDesktopRestart` no longer throws out of the whole apply flow when the rename fails; it falls back to "swap when idle" and reports the reason.
+- Fix 6: the state tells the truth. `/purge apply` explains that the client has to be closed for the swap and where the log lives; a failed swap prints "patches are in resources/app but the client still reads app.asar"; `/dsh-purge/restart` returns `asar_swap_log`; `ensureHostClean()` returns `asarSealed` / `asarSwapLog`.
+- Fix 7: the panel string `restart.asarSwap` and `/purge status` print the swap log path too, so a failure points straight at the log.
+- Fix 8 (found on a real install): the swap script could fail before its first statement. Log paths no longer depend on `$env:TEMP` (it can be empty there, and `Join-Path` throws a **terminating** error that kills the script on line three); `powershell.exe` is resolved by absolute path instead of PATH; and the host no longer calls `process.exit(0)` after 1.5s but waits 30s — once the host exits, Electron tears down the child tree, and a cold `powershell.exe` start on Windows often takes 1–2s, so the window was too short to execute a single statement.
+- Fix 9: the swap script's stdout/stderr goes to `%TEMP%\dsh-purge-asar-swap-<pid>-*.out`, and a probe of the same shape is spawned so the host itself can confirm 4 seconds later whether a detached PowerShell actually runs. The verdict lands in `dsh-purge-desktop.log` (`swap probe executed=yes/no`).
+
 # 1.1.74
 
 ## 中文

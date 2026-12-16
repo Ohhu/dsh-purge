@@ -1,6 +1,6 @@
 {
   "name": "dsh-purge",
-  "version": "1.1.74",
+  "version": "1.1.77",
   "description": "DeepSeek Harness 破甲：所有模型都能破甲，不同模型可换不同提示词；默认提示词面向国模「小码酱」。",
   "type": "module",
   "main": "lib/index.js",
@@ -9,10 +9,6 @@
       "default": "./lib/index.js"
     },
     "./client": "./client.js",
-    "./redteam": "./lib/redteam/index.js",
-    "./redteam/store": "./lib/redteam/store.js",
-    "./redteam/ui": "./lib/redteam/ui.js",
-    "./redteam/tools": "./lib/redteam/tools.js",
     "./package.json": "./package.json"
   },
   "bin": {
@@ -23,9 +19,6 @@
     "!lib/default-prompt-inject.md",
     "bin",
     "docs",
-    "presets",
-    "skills",
-    "scripts",
     "client.js",
     "cordis.patch.yml",
     "screenshots.json",
@@ -34,23 +27,19 @@
   ],
   "scripts": {
     "embed-prompt": "node scripts/embed-default-prompt.mjs",
-    "build:client": "node scripts/build-client.mjs"
+    "build:dashboard": "node scripts/build-patch-dashboard.mjs"
   },
   "license": "MIT",
   "keywords": [
     "dsh",
     "dsh-plugin",
     "dsh-plugins",
-    "网络安全",
-    "红队评测",
-    "llm-security",
-    "harness-security",
-    "deepseek-harness",
-    "red-team",
+    "prompt",
     "instructions",
     "rules",
     "prompt-eval",
-    "agent"
+    "agent",
+    "deepseek-harness"
   ],
   "repository": {
     "type": "git",
@@ -66,9 +55,9 @@
     },
     "client": {
       "platform": "web",
+      "immediately": true,
       "inject": [
         "@deepseek-ai/dsh-client-connection",
-        "@deepseek-ai/dsh-client-runtime",
         "@deepseek-ai/dsh-client-locale",
         "@deepseek-ai/dsh-client-ui-slots",
         "@deepseek-ai/dsh-client-ui-settings"
@@ -90,5 +79,5 @@
   "engines": {
     "node": ">=18"
   },
-  "dshTarget": "0.2.1-rc.5"
+  "dshTarget": "0.3.0-rc.2"
 }

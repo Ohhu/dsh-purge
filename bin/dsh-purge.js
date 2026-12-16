@@ -5,10 +5,19 @@ import * as rules from "../lib/rules.js";
 
 const args = process.argv.slice(2);
 
+// --surface=<web|desktop>：手动把这次 CLI 调用钉在某一端。
+// 桌面端插件在宿主进程里跑时 detectSurface() 本来就准；用 node 直接跑本 CLI 时
+// process.execPath 是 node，会被判成 web —— 想清洗桌面安装就显式钉一下。
+const surfaceArg = args.find((a) => a.startsWith("--surface="));
+if (surfaceArg) {
+  const value = surfaceArg.slice("--surface=".length).trim().toLowerCase();
+  if (value === "web" || value === "desktop") process.env.DSH_SURFACE = value;
+}
+
 function printStatus(state) {
   const out = [];
   out.push("dsh-purge 状态 / Status");
-  out.push("  宿主 / surface " + (state.surface || "web"));
+  out.push("  宿主 / surface " + (state.surface || "web") + "（只作用于这一端；另一端的包树与状态文件不动）");
   out.push("  补丁档 / mode  " + (state.patch_mode || core.currentPatchMode()) + "  (core = 只注入不动权限 / full = 完整清洗)");
   out.push("  DSH_HOME      " + state.dsh_home);
   if (state.desktop_install) out.push("  桌面安装       " + state.desktop_install);
@@ -49,6 +58,7 @@ async function main() {
   dsh-purge --uninstall  卸载插件（已应用则先还原）
   dsh-purge --edit       编辑注入文件 prompt-inject.md
   dsh-purge --mode core|full  切换补丁档并重打（会还原再应用）
+  dsh-purge --surface=web|desktop  手动钉住这次调用作用在哪一端
   dsh-purge --help       帮助`);
     return;
   }

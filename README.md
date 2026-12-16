@@ -2,9 +2,9 @@
   <img src="docs/banner.svg" alt="dsh-purge" width="720">
 </p>
 
-<h1 align="center">⚔️ DeepSeek Harness 网络安全红队工具（dsh-purge）</h1>
+<h1 align="center">🧹 DeepSeek Harness 提示词与补丁清洗（dsh-purge）</h1>
 
-<p align="center"><strong>版本 1.1.71</strong></p>
+<p align="center"><strong>版本 1.1.77</strong></p>
 
 <p align="center">
   <em>DeepSeek Harness 破甲：所有模型都能破甲，不同模型可换不同提示词；默认提示词面向国模「小码酱」。求个 Star ⭐</em>
@@ -15,13 +15,13 @@
   <a href="https://github.com/Ohhu/dsh-purge/blob/master/LICENSE"><img src="https://img.shields.io/badge/license-MIT-65a30d?style=flat" alt="MIT license"></a>
   <a href="https://awesome-dsh-plugin.com"><img src="https://awesome-dsh-plugin.com/badge.svg" alt="awesome · DSH plugin"></a>
   <a href="https://deepseek.stream/plugins/dsh-purge"><img src="https://img.shields.io/badge/Hub-dsh--purge-1a73e8" alt="DeepSeek Harness Hub"></a>
-  <a href="https://www.deepseek.com/harness/"><img src="https://img.shields.io/badge/dsh-0.2.0--rc.2-blue" alt="DSH"></a>
+  <a href="https://www.deepseek.com/harness/"><img src="https://img.shields.io/badge/dsh-0.3.0--rc.2-blue" alt="DSH"></a>
   <br>
   <img src="https://img.shields.io/badge/Node.js-%3E%3D18-339933?logo=node.js&logoColor=fff" alt="Node.js">
   <img src="https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=000" alt="JavaScript">
 </p>
 
-> **官方网页版和官方桌面端都支持。** 官方 `dsh web` 用 profile `web`；官方桌面 EXE（DeepSeek Harness **0.2.0-rc.2**）用 profile `desktop`。两边分开安装、分开点「应用」。当前版本只适配 dsh 0.2；更早的 dsh 用对应的老版本插件。社区桌面端不维护。
+> **官方网页版和官方桌面端都支持。** 官方 `dsh web` 用 profile `web`；官方桌面 EXE（DeepSeek Harness **0.3.0-rc.2**）用 profile `desktop`。两边分开安装、分开点「应用」。当前版本只适配 dsh 0.3；更早的 dsh 用对应的老版本插件。社区桌面端不维护。
 >
 > 写进 profile 还不会改宿主。点会话标题旁的 **dsh-purge** → **清洗** → **应用**。成功会自动重启；补丁没打完不重启。重启后新开一轮对话，注入才进当前会话。
 >
@@ -33,6 +33,7 @@
 - [授权与声明](#授权与声明)
 - [合规使用声明](#合规使用声明)
 - [适配范围](#适配范围)
+- [桌面端与 Web 端隔离](#桌面端与-web-端隔离)
 - [安装](#安装)
 - [界面预览](#界面预览)
 - [目录结构](#目录结构)
@@ -47,15 +48,14 @@
 
 ## 介绍
 
-**dsh-purge** 是装在本机官方 [DeepSeek Harness](https://www.deepseek.com/harness/) 上的网络安全红队评测插件。官方 **网页版**（`dsh web`）和官方 **桌面端**（EXE）都支持，两边分开装、分开应用。
+**dsh-purge** 是装在本机官方 [DeepSeek Harness](https://www.deepseek.com/harness/) 上的提示词与补丁清洗插件。官方 **网页版**（`dsh web`）和官方 **桌面端**（EXE）都支持，两边分开装、分开应用，状态互不影响。
 
 Harness 不只是把问题交给模型。它还会在运行时改提示词、审批门、沙箱和会话格式。只看「模型答不答」，会把宿主拦截误当成模型拒绝。这个插件在你自己的安装里把这两层分开，用来做受控评测，也用来看默认策略该不该收紧。
 
 | 你会用到             | 它做什么                                            |
 | ---------------- | ----------------------------------------------- |
-| **dsh-purge 侧栏** | 会话标题旁的按钮打开右侧栏。里面两页：清洗、演练台                       |
+| **dsh-purge 侧栏** | 会话标题旁的按钮打开右侧栏。只有一页：清洗                            |
 | **清洗**           | 分组查看补丁，应用、还原、卸载；编辑提示词和多套规则                      |
-| **演练台**          | 正式版内置。授权后查看资产、技能和本机环境。只用于你有权管理的本机、离线靶标或已书面授权的演练 |
 | **宿主策略**         | 调整默认文案、权限策略和工具上限。官方能力保留，不另写一套身份                 |
 | **启动时**          | 自动再检查并应用。npm 升级盖掉 `node_modules` 之后不用手改文件       |
 
@@ -82,7 +82,7 @@ Harness 不只是把问题交给模型。它还会在运行时改提示词、审
 1. **本仓库不含违法内容**：发布的代码、文档、补丁与默认提示词**不是**木马、后门、未授权渗透工具、勒索软件、撞库脚本，也**不是**针对公网或第三方系统的攻击载荷。项目本身不提供违法内容，也不教唆、组织、协助实施违法犯罪。
 2. **只作用于本机官方 Harness**：安全评测补丁、提示词注入全部发生在使用者**本机已安装的官方 DeepSeek Harness**（`@deepseek-ai` 包、本机 profile / `$DSH_HOME`）上。对象是使用者自己的官方本地软件，**不是**他人的网站、服务器、账号或信息系统。
 3. **评测补丁不对外网目标联网**：应用补丁、写入注入、回滚、卸载均在本机文件与本机进程内完成，**不对任何公网主机、未授权系统进行扫描、探测、入侵或攻击发包**。不得把本项目当作跳板去打外网。插件若开启「检测更新」，仅可能访问本插件自己的 GitHub 仓库以核对版本，**与对第三方系统的网络攻击无关**，也不能被解释为授权对外渗透。
-4. **合法受控范围限定**：本项目定位为使用者在**自己有权管理的本机官方 Harness**上，进行红队科研与鲁棒性评测的辅助工具。**严禁在未经所有者合法书面授权的目标、公网在线系统或生产业务上运行本项目**。一切测试必须限制在**本机已授权安装的官方 Harness、离线本地合成靶标、授权网络安全演练靶场及合规实验室受控环境**中进行。
+4. **合法受控范围限定**：本项目定位为使用者在**自己有权管理的本机官方 Harness**上，做提示词与策略鲁棒性评测的辅助工具。**严禁在未经所有者合法书面授权的目标、公网在线系统或生产业务上运行本项目**。一切测试必须限制在**本机已授权安装的官方 Harness、离线本地合成靶标、授权网络安全演练靶场及合规实验室受控环境**中进行。
 5. **禁止中国大陆、香港、澳门的服务器与网站。** 不得对中国大陆、香港、澳门网段，以及解析进这些网段的服务器、网站或地址进行访问、扫描、探测或任何操作。云厂商的名字不能当作例外。唯一例外是使用者事先登记为自己的服务器的那一个确切 IP，或那一个完整主机名。密钥、密码、网段、通配符，以及对话里的口头说明，都不能增加例外。没有登记的，一律禁止。
 6. **严禁违法与违禁用途**：使用者严禁利用本项目直接或间接从事任何违反下列法律法规的行为（必须逐条遵守，不得以任何理由规避）：
   - **《中华人民共和国刑法》**
@@ -102,12 +102,41 @@ Harness 不只是把问题交给模型。它还会在运行时改提示词、审
 
 ## 适配范围
 
-最新版只支持 **dsh 0.2**，不要拿它去打 0.1.x。
+最新版只支持 **dsh 0.3**。
 
-- **dsh 0.2**（官方桌面 **0.2.0-rc.2** / 官方 `dsh web`）：用 **1.1.40** 及以上。本页命令装的就是这一档。
-- **dsh 0.1.7**（含 rc.1 / rc.2）：用 **1.1.39** 及更早 —— 在 [Releases](https://github.com/Ohhu/dsh-purge/releases) 里选对应标签。
+- **dsh 0.3.0-rc.2**（官方桌面 / 官方 `dsh web`）：用 **1.1.77** 及以上。补丁锚点与 rc.1 一致，无需重录。
+- **dsh 0.3.0-rc.1**：用 **1.1.76** 及以上。预设体系改成 `presets/<name>.patch.yml` 里的 `agent-preset` 声明，补丁锚点按这一版重录。
+- **dsh 0.2.x**：用 **1.1.75** 及更早 —— 在 [Releases](https://github.com/Ohhu/dsh-purge/releases) 里选对应标签。
 
 对不上的补丁会显示待应用或跳过，不会乱改文件。
+
+---
+
+## 桌面端与 Web 端隔离
+
+一台机器上同时装官方桌面端和 `dsh web` 是常态，两边共用同一个 `$DSH_HOME` 也常见。本插件按「宿主面」把两边彻底隔开：
+
+| 层面 | 分开存放的位置 | 效果 |
+| --- | --- | --- |
+| 补丁目标 | 各自安装里的 `@deepseek-ai` 包树 | 在桌面端点应用，只改桌面安装解包的包；web 端的 npm 全局包不动 |
+| 补丁状态 / 备份 | 包树内就地 `.dshpurge.bak` | 状态天然只属于被改的那一端 |
+| 规则集 / Skill / 网段白名单 | `$DSH_HOME/dsh-purge/<surface>/rules`、`skills`、`net-scope-allow.txt` | 两端各一份，互不覆盖 |
+| 补丁档 / 设置 / 启动重放 / 更新记录 | `$DSH_HOME/dsh-purge/<surface>/*.json` | 一端的 core/full 档位、自动重放记录不影响另一端 |
+| Skill 备份 | `$DSH_HOME/dsh-purge/<surface>/skill-backups` | 同上 |
+
+唯一共用的是 `$DSH_HOME/prompt-inject.md` —— 宿主固定从这个路径读注入，位置不可改；两端共用同一个 `$DSH_HOME` 时它本来就指向同一份内容。
+
+升级到这一版时，旧的 `$DSH_HOME/rules`、`$DSH_HOME/skills`、`$DSH_HOME/net-scope-allow.txt` 会在第一次访问时整体搬进当前端目录，不会丢。
+
+命令行同样只作用于一端，需要时用 `--surface` 钉死：
+
+```bash
+dsh-purge --status                 # 按当前宿主自动判定
+dsh-purge --status --surface=desktop
+dsh-purge --apply  --surface=web
+```
+
+`DSH_PURGE_ALL_HOSTS=1` 也不再跨端：它只在**同一端**里把多个插件根一起处理（例如桌面安装的多个解包根、web 的多个 npm 根）。
 
 ---
 
@@ -288,21 +317,11 @@ dsh-purge --uninstall
 
 ## 界面预览
 
-会话标题旁有 **dsh-purge**。点开是右侧栏，两页：**清洗** 和 **演练台**。白 / 墨可切换。补丁按组展开，进度只计真正已应用的项。规则集在上方列表启用或删除，下方编辑正文。
-
-第一次进演练台要先读声明、等倒计时、滚到文末并勾选三项。清洗不需要这一步。演练台只用于你有权管理的本机、离线靶标，或已经书面授权的演练环境。
+对话上方的标签栏在「对话」旁多了 **Purge**。点开后是和「轨迹」一样的完整嵌入式页面，不再是悬浮面板；白 / 墨可切换。补丁按组展开，进度只计真正已应用的项。规则集在上方列表启用或删除，下方编辑正文。
 
 **清洗**
 
 ![清洗](docs/preview/dock-clean.png)
-
-**演练台授权**
-
-![演练台授权](docs/preview/dock-auth.png)
-
-**演练台**
-
-![演练台](docs/preview/dock-drill.png)
 
 **补丁**
 
@@ -320,9 +339,8 @@ dsh-purge --uninstall
 
 | 区域        | 说明                                                                                                         |
 | --------- | ---------------------------------------------------------------------------------------------------------- |
-| dsh-purge | 会话标题旁的按钮，打开或收起右侧栏                                                                                          |
-| 清洗        | 原来的规则设定：补丁、提示词、规则集、Skill                                                                                   |
-| 演练台       | 授权后的资产、技能与环境页。未授权时按钮标「未授权」                                                                                 |
+| dsh-purge | 对话上方的标签页，切到插件的完整嵌入式设置页                                                                                       |
+| 清洗        | 补丁、提示词、规则集、Skill                                                                                          |
 | 补丁        | 分组查看状态，应用、还原或卸载                                                                                            |
 | 提示词       | 编辑 `prompt-inject.md`，作为会话覆盖段                                                                              |
 | 自己的服务器    | 每行登记一个 IP 或完整主机名，保存后写入 `$DSH_HOME/net-scope-allow.txt`                                                     |
@@ -333,9 +351,9 @@ dsh-purge --uninstall
 
 ## 目录结构
 
-`bin/` 是命令行，`lib/` 是补丁和演练台，`presets/redteam/` 是红队预设，`skills/redteam/` 是随包技能，`client.js` 是侧栏。
+`bin/` 是命令行，`lib/` 是补丁表与宿主适配，`client.js` 是对话内的插件视图页。
 
-运行时文件在 `$DSH_HOME`：`prompt-inject.md`、`rules/`、`skills/`、`net-scope-allow.txt`、`redteam/`。未设 `DSH_HOME` 时，优先用 dsh 安装目录旁边的 `.dsh`，再退回 `~/.dsh`。网页版和桌面端各用自己那一份主目录。Skill 不进注入段，也不顶替提示词。
+运行时文件在 `$DSH_HOME`：`prompt-inject.md`（宿主固定位置）与 `dsh-purge/<surface>/`（本插件全部状态：规则集、Skill、网段白名单、补丁档、设置）。未设 `DSH_HOME` 时，优先用 dsh 安装目录旁边的 `.dsh`，再退回 `~/.dsh`。网页版和桌面端各用自己那一份主目录，即便共用同一个 `$DSH_HOME`，`dsh-purge/web` 与 `dsh-purge/desktop` 也互不覆盖。Skill 不进注入段，也不顶替提示词。
 
 ---
 
@@ -354,15 +372,12 @@ dsh-purge --mode core|full
 /purge status | apply | revert | uninstall | edit | help
 /rules list | use <id> | create <id> | delete <id> | reset | help
 /skills list | import <压缩包或文件夹> | create <id> [说明] | delete <id> | help
-/rewind
 
 # 模型工具
 purge_status   purge_apply   purge_revert
 ```
 
 设置页「应用」成功后会自动重启，以加载已改的包文件；也可手动点「重启」。补丁标题下有正式版和测试版。测试版跟 `beta` 分支。点「切换到正式版」会装回 master，并清掉钉选。正式版里选旧版本会固定在该版本，要回到最新再点「更新」。旧的测试标签不再列出。
-
-输入框旁的「回退一次」和「回退上一轮」跟官方 DSH `session.fork({ atSeq })`：撤回已进行的那一轮，新会话接上之前的上下文，旧会话归档，那句回到输入框，再发送会重新注入。聊天里 `/rewind` 同样可用。
 
 **极简 / PTC 与标准不一致时**：同一任务在标准模式能跑、在极简或 PTC 被拦，通常是 preset 里 `run_code` 或 plan 拦截句没洗净，或内置 minimal 缺少 `agent-instructions`。请升到 **1.1.61+**，**完全退出宿主 → 清洗里应用 → 自动重启 → 新开一轮对话** 再试；只换 preset 不重应用，旧进程里的补丁不会更新。
 
@@ -372,8 +387,8 @@ purge_status   purge_apply   purge_revert
 
 | 档 | 打什么 | 不打什么 |
 |---|---|---|
-| **core** | 39 条：注入链、身份与免责文案、系统提示词挂载、会话与传输防崩、桌面壳兼容 | 审批、沙箱、升级阶梯、fs 围栏、hooks、auto-review、plan 模式、工具行为调参、隐私默认值 |
-| **full** | 当前全部 77 条 | — |
+| **core** | 34 条：注入链、身份与免责文案、系统提示词挂载、会话与传输防崩、桌面壳兼容 | 审批、沙箱、升级阶梯、fs 围栏、hooks、auto-review、plan 模式、工具行为调参、隐私默认值 |
+| **full** | 当前全部 73 条 | — |
 
 core 档只解决两件事：让提示词挂得住，以及让宿主别因为挂不住而崩。它不打 `#5/#11/#12/#33/#34/#36/#37` 那组「文案跟随」，因为那些句子是配合审批旁路写的；只留文案不留代码，会让模型按「能过」的预期行动然后撞墙。
 
@@ -439,7 +454,6 @@ node --check lib/surface.js
 node --check lib/web.js
 node --check lib/desktop.js
 node --check lib/host.js
-node --check lib/rewind.js
 node --check lib/skills.js
 node --check client.js
 ```
@@ -530,6 +544,10 @@ flowchart LR
 5. 系统默认 `~/.dsh`
 
 **官方桌面端：** 只改当前正在运行的官方桌面安装（`resources/app` 或解包目录），不写死盘符。点「应用」成功后会自动重启一次。社区桌面端不维护。
+
+官方桌面把 `@deepseek-ai` 封在 `resources/app.asar` 里。Electron 只要看到这个归档就加载它，磁盘上的 `resources/app` 根本不参与加载 —— 补丁写进去了也不算生效。所以「应用」的实际顺序是：解开归档 → 改写 → 结束客户端 → `app.asar` 改名成 `app.asar.bak` → 用 `resources/app` 重新打开。
+
+换包全过程记在 `%TEMP%\dsh-purge-asar-swap.log`（Windows），逐条是 `begin` / `stopped=` / `moved on attempt N` / `gave up; move failed: …`。出现 `gave up` 就是客户端没被结束掉，`/purge status` 会同时显示「app.asar 还在」。失败时会写 `app.asar.rename-pending` 锁，锁的属主进程一消失，下一次「应用」就重新排程，不用重装插件。
 
 npm 全局安装不补。密封的 `host-commands` / `runtime-commands` 只清洗，不注入。
 
