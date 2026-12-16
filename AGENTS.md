@@ -1,7 +1,7 @@
 # AGENTS.md
 
 本文件只描述仓库结构与每个文件的职责，供在本仓库里干活的人和智能体先定位再动手。
-运行时产物都落在 `$DSH_HOME`：`prompt-inject.md`（宿主固定路径）与 `dsh-purge/<surface>/`（本插件状态：规则集、Skill、网段白名单、补丁档、设置、重放/更新记录），都不属于本仓库。
+运行时产物都落在 `$DSH_HOME`：`prompt-inject.md`（宿主固定路径）与 `dsh-purge/<surface>/`（本插件状态：Skill、网段白名单、补丁档、设置、重放/更新记录），都不属于本仓库。
 
 ## 维护要求
 
@@ -16,7 +16,7 @@ dsh-purge/
 ├─ bin/
 │  └─ dsh-purge.js                 命令行入口：--status/--apply/--revert/--uninstall/--edit/--surface=web|desktop
 ├─ lib/                            补丁与宿主适配（Node 侧）
-│  ├─ index.js                     Cordis 插件壳：面板服务、/purge 与 /rules /skills 命令、purge_* 工具、新会话权限（按补丁档钉死/归位）
+│  ├─ index.js                     Cordis 插件壳：面板服务、/purge 与 /skills 命令、purge_* 工具、新会话权限（按补丁档钉死/归位）
 │  ├─ core.js                      核心：补丁表、应用/回滚、DSH_HOME 探测、按宿主面枚举补丁根、状态计算（最大的单个模块）
 │  ├─ surface.js                   宿主面探测：web / desktop，gui / tui 仅识别
 │  ├─ surface-data.js              宿主面数据目录：$DSH_HOME/dsh-purge/<surface>/，旧布局迁移
@@ -26,7 +26,7 @@ dsh-purge/
 │  ├─ host-clean.js                判定宿主系统提示词是否已洗净（重启前的门禁）
 │  ├─ identity.js                  提示词组装：注入段、能力段、自有服务器说明
 │  ├─ capability-protocol.js       能力选用协议（先读 skill/MCP 目录再选工具）的文案段
-│  ├─ rules.js                     规则库：多套 AGENTS.md / CLAUDE.md 的读写、启用、删除
+│  ├─ operator-prompt.js           提示词来源解析：框内提交 > prompt-inject.md > 加密默认
 │  ├─ skills.js                    技能导入/创建/删除（zip 或目录 → 本端 skills 目录）
 │  ├─ continue-retry.js            自动续跑与请求错误重试的配置、判定
 │  ├─ net-scope.js                 网段范围：大陆/港/澳禁止 + 自有服务器白名单
@@ -37,7 +37,7 @@ dsh-purge/
 │  ├─ official-update.wscript      升级后重启用的 WSH 脚本模板
 │  ├─ reapply.js                   启动时重放已装补丁
 │  ├─ reapply-cli.js               它的命令行薄壳
-│  ├─ uninstall.js                 卸载：先还原，再删注入文件、规则库、插件
+│  ├─ uninstall.js                 卸载：先还原，再删注入文件、旧版规则库遗留与插件
 │  ├─ uninstall-restart.js         卸载后的重启
 │  ├─ restart-web.js               dsh web 重启
 │  ├─ restart-desktop.js           桌面端重启
@@ -59,8 +59,6 @@ dsh-purge/
 │  └─ preview/                     README 用的界面截图
 │     ├─ dock-clean.png            清洗页
 │     ├─ settings.png              补丁分组
-│     ├─ rules.png                 规则集
-│     ├─ own-servers.png           自己的服务器
 │     └─ patch-dashboard.png       补丁看板截图
 ├─ .github/workflows/release.yml   推 master 自动打包发布
 ├─ client.js                       对话内 Purge 视图（conversation.view 注册的清洗页；直接手改）

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import * as core from "../lib/core.js";
-import * as rules from "../lib/rules.js";
+import * as operatorPrompt from "../lib/operator-prompt.js";
 
 const args = process.argv.slice(2);
 
@@ -92,9 +92,9 @@ async function main() {
       console.log("  fix: 把 DSH_BASE 指到含 dsh-agent-instructions/lib 的 @deepseek-ai 目录");
       process.exit(1);
     }
-    const inject = rules.resolveInjectText(state.dsh_home);
+    const inject = operatorPrompt.resolveInjectText(state.dsh_home);
     if (!inject.text) {
-      console.log("[ERROR] 提示词和规则集都是空的，必须先添加提示词");
+      console.log("[ERROR] 提示词是空的，必须先添加提示词");
       process.exit(1);
     }
     const { hosts, report } = await core.applyPatchesAllHosts(core.ALL_PATCHES, {
@@ -112,8 +112,8 @@ async function main() {
     if (hosts.length > 1) {
       console.log(`  多宿主 / multi-host: ${hosts.length} 份 @deepseek-ai 已清洗`);
     }
-    console.log(inject.source === "rule"
-      ? "  - 使用当前规则集，不改写提示词文件"
+    console.log(inject.source === "default"
+      ? "  - 使用插件自带默认提示词"
       : "  - 使用已有提示词文件");
     if (state.shim_dir) {
       const r = await core.patchShim(state.shim_dir);

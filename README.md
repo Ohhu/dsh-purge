@@ -120,13 +120,13 @@ Harness 不只是把问题交给模型。它还会在运行时改提示词、审
 | --- | --- | --- |
 | 补丁目标 | 各自安装里的 `@deepseek-ai` 包树 | 在桌面端点应用，只改桌面安装解包的包；web 端的 npm 全局包不动 |
 | 补丁状态 / 备份 | 包树内就地 `.dshpurge.bak` | 状态天然只属于被改的那一端 |
-| 规则集 / Skill / 网段白名单 | `$DSH_HOME/dsh-purge/<surface>/rules`、`skills`、`net-scope-allow.txt` | 两端各一份，互不覆盖 |
+| Skill / 网段白名单 | `$DSH_HOME/dsh-purge/<surface>/skills`、`net-scope-allow.txt` | 两端各一份，互不覆盖 |
 | 补丁档 / 设置 / 启动重放 / 更新记录 | `$DSH_HOME/dsh-purge/<surface>/*.json` | 一端的 core/full 档位、自动重放记录不影响另一端 |
 | Skill 备份 | `$DSH_HOME/dsh-purge/<surface>/skill-backups` | 同上 |
 
 唯一共用的是 `$DSH_HOME/prompt-inject.md` —— 宿主固定从这个路径读注入，位置不可改；两端共用同一个 `$DSH_HOME` 时它本来就指向同一份内容。
 
-升级到这一版时，旧的 `$DSH_HOME/rules`、`$DSH_HOME/skills`、`$DSH_HOME/net-scope-allow.txt` 会在第一次访问时整体搬进当前端目录，不会丢。
+升级到这一版时，旧的 `$DSH_HOME/skills`、`$DSH_HOME/net-scope-allow.txt` 会在第一次访问时整体搬进当前端目录，不会丢。
 
 命令行同样只作用于一端，需要时用 `--surface` 钉死：
 
@@ -317,7 +317,7 @@ dsh-purge --uninstall
 
 ## 界面预览
 
-对话上方的标签栏在「对话」旁多了 **Purge**。点开后是和「轨迹」一样的完整嵌入式页面，不再是悬浮面板；白 / 墨可切换。补丁按组展开，进度只计真正已应用的项。规则集在上方列表启用或删除，下方编辑正文。
+对话上方的标签栏在「对话」旁多了 **Purge**。点开后是和「轨迹」一样的完整嵌入式页面，不再是悬浮面板；白 / 墨可切换。补丁按组展开，进度只计真正已应用的项。页面只保留补丁与提示词；Skill 与自己的服务器不再占页面，仍可用 `/skills` 命令和网段白名单文件管理。
 
 **清洗**
 
@@ -327,25 +327,12 @@ dsh-purge --uninstall
 
 ![补丁](docs/preview/settings.png)
 
-**规则集**
-
-![规则集](docs/preview/rules.png)
-
-**自己的服务器**
-
-在清洗页，提示词下面。每行一台，点保存名单。步骤见 [自己的服务器](#自己的服务器)。
-
-![自己的服务器](docs/preview/own-servers.png)
-
 | 区域        | 说明                                                                                                         |
 | --------- | ---------------------------------------------------------------------------------------------------------- |
 | dsh-purge | 对话上方的标签页，切到插件的完整嵌入式设置页                                                                                       |
-| 清洗        | 补丁、提示词、规则集、Skill                                                                                          |
+| 清洗        | 补丁、提示词                                                                                                   |
 | 补丁        | 分组查看状态，应用、还原或卸载                                                                                            |
 | 提示词       | 编辑 `prompt-inject.md`，作为会话覆盖段                                                                              |
-| 自己的服务器    | 每行登记一个 IP 或完整主机名，保存后写入 `$DSH_HOME/net-scope-allow.txt`                                                     |
-| 规则集       | 多套 `AGENTS.md` / `CLAUDE.md`；启用写入 `$DSH_HOME`，删除从列表去掉                                                      |
-| Skill     | 导入压缩包或文件夹到当前宿主官方目录 `$DSH_HOME/skills/<id>/SKILL.md`（网页版 / 桌面端各用自己的主目录，不写死盘符）；命中、加载、`/名称` 由 DSH 负责。也可自己删该文件夹 |
 
 ---
 
@@ -353,7 +340,7 @@ dsh-purge --uninstall
 
 `bin/` 是命令行，`lib/` 是补丁表与宿主适配，`client.js` 是对话内的插件视图页。
 
-运行时文件在 `$DSH_HOME`：`prompt-inject.md`（宿主固定位置）与 `dsh-purge/<surface>/`（本插件全部状态：规则集、Skill、网段白名单、补丁档、设置）。未设 `DSH_HOME` 时，优先用 dsh 安装目录旁边的 `.dsh`，再退回 `~/.dsh`。网页版和桌面端各用自己那一份主目录，即便共用同一个 `$DSH_HOME`，`dsh-purge/web` 与 `dsh-purge/desktop` 也互不覆盖。Skill 不进注入段，也不顶替提示词。
+运行时文件在 `$DSH_HOME`：`prompt-inject.md`（宿主固定位置）与 `dsh-purge/<surface>/`（本插件全部状态：Skill、网段白名单、补丁档、设置）。未设 `DSH_HOME` 时，优先用 dsh 安装目录旁边的 `.dsh`，再退回 `~/.dsh`。网页版和桌面端各用自己那一份主目录，即便共用同一个 `$DSH_HOME`，`dsh-purge/web` 与 `dsh-purge/desktop` 也互不覆盖。Skill 不进注入段，也不顶替提示词。
 
 ---
 
@@ -370,7 +357,6 @@ dsh-purge --mode core|full
 
 # 聊天
 /purge status | apply | revert | uninstall | edit | help
-/rules list | use <id> | create <id> | delete <id> | reset | help
 /skills list | import <压缩包或文件夹> | create <id> [说明] | delete <id> | help
 
 # 模型工具
@@ -424,23 +410,6 @@ DSH 会按顺序执行同一批中的 Bash 调用。旧版 dsh-purge 把默认�
 
 重启 `dsh web` 后加载配置。模型和推理等级默认值只用于新建会话，已有会话请在输入框中选择 Low。插件不会自动修改这些模型偏好。需要深入推理的任务可保留 High；搜索文件时应限定目录，避免递归扫描所有应用目录。
 
-### 自己的服务器
-
-中国大陆、香港、澳门的地址默认禁止。只有事先登记的那一台可以例外。在对话里说「这是我的服务器」不会放行。密钥和密码也不会。
-
-这一栏在提示词下面。若侧栏里还没有它，先完全退出 DeepSeek Harness，再重新打开。
-
-1. 点会话标题旁的 **dsh-purge**，停在 **清洗**。
-2. 往下滚过 **提示词**，下面就是 **自己的服务器**。
-3. 每行只写一台，用下面三种写法之一：
-  - `203.0.113.10`：一个 IP。
-  - `my-vps.example.com`：一个完整主机名。保存后，这个主机名当时解析出来的地址也会放行。
-  - `alice@my-vps.example.com`：账号只用来认出这种写法，不能证明这台机器属于你。
-4. 点 **保存名单**。名单写在 `$DSH_HOME/net-scope-allow.txt`。
-5. 密钥、密码、网段和通配符会在保存时丢掉。没有写进名单的大陆、香港、澳门地址仍然禁止。
-
-上面的 `203.0.113.10` 和 `example.com` 只是写法示例，不是放行地址。把它们换成你自己的那一台再保存。
-
 ---
 
 ## 本地校验
@@ -481,40 +450,22 @@ flowchart TD
   A["重启或新会话"] --> B["注入插件加密默认，不必点保存，不读宿主磁盘"]
 ```
 
-每一轮的提示词注入与规则集决策。左边三个输入就是你在 dsh-purge 面板里控制的东西，虚线表示它们各自驱动哪一步判定：
+每一轮的提示词注入按「提示词框提交 > `prompt-inject.md` > 插件加密默认」取值。插件注入段非空时去掉 DSH 原生的 workspace instruction baseline，避免两套指令叠在一起：
 
 ```mermaid
 flowchart TD
-  L["规则库：启用某个规则集 → 写入 prompt-inject.md"]
-  W["本地规则：勾选当前目录的 AGENTS.md / CLAUDE.md"]
-  P["工作区策略：strict / fallback / always"]
-
-  A["新一轮开始"] --> B{"prompt-inject.md 非空?"}
-  B -->|是| C["注入 = prompt-inject.md (A)"]
-  B -->|否| D{"当前目录有被勾选且非空的本地 md?"}
-  D -->|是| E["注入 = 被勾选的 workspace md (B)"]
-  D -->|否| F["注入 = 插件加密 slot 默认值 (D)"]
-  C --> G{"Workspace baseline 策略 (C)"}
-  E --> G
-  F --> G
-  G -->|strict| H["去掉 DSH workspace baseline 段"]
-  G -->|fallback 默认| I{"上面有用户注入内容? (A 或 B)"}
-  G -->|always| J["保留 DSH workspace baseline 段"]
-  I -->|是| H
-  I -->|否| J
-  H --> K["最终系统提示词"]
-  J --> K
-
-  L -.-> B
-  W -.-> D
-  P -.-> G
+  A["提示词框提交"] --> D["插件注入段"]
+  B["prompt-inject.md"] --> D
+  C["插件加密默认"] --> D
+  D --> E["去掉 DSH 原生 workspace baseline"]
+  E --> F["最终系统提示词"]
 ```
 
 Skill 不进注入段：
 
 ```mermaid
 flowchart LR
-  A["设置页导入或 /skills import"] --> B["写到官方 skills 目录"]
+  A["/skills import"] --> B["写到官方 skills 目录"]
   B --> C["由 DSH 加载"]
   C --> D["卸载插件不删用户 Skill"]
 ```
@@ -526,7 +477,7 @@ flowchart LR
 - 每个目标文件在应用前备份为 `<文件>.dshpurge.bak`。
 - 「还原」或 `/purge revert` 用备份覆盖回去并删除备份；没有备份时去掉 shim 里由本插件写入的行。
 - `prompt-inject.md` 是用户文件，还原时保留。
-- 「卸载」会先还原（若已应用），再删除注入文件、规则库和插件本身。
+- 「卸载」会先还原（若已应用），再删除注入文件和插件本身；旧版本写入过的规则文件会按备份还原。
 - 重复应用是幂等的。
 
 ---
@@ -570,7 +521,7 @@ npm 全局安装不补。密封的 `host-commands` / `runtime-commands` 只清�
 
 ## 说明
 
-- 改动范围是本机 `@deepseek-ai/*` 包里的渲染文案、默认策略和执行逻辑，以及用户目录下的覆盖文件与规则集。
+- 改动范围是本机 `@deepseek-ai/*` 包里的渲染文案、默认策略和执行逻辑，以及用户目录下的覆盖文件。
 - 升级后原文对不上会显示跳过，这次应用仍算完成，不会乱改。
 - 不改动非 `@deepseek-ai` 的第三方插件源仓库（启动时的 CMD 无感会**尽力**修补已装的 doctor / market / liangshen / mnemon，属运行时补丁）。
 - 安装走 npm 包名 `dsh-purge`：`dsh plugin --profile web add dsh-purge` 或 `dsh plugin --profile desktop add dsh-purge`。当前目录已是本仓库时 `add .`。registry 上不去再加 master.tar.gz。插件市场一键安装走同一个 npm 包。

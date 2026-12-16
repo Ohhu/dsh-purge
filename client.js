@@ -45,7 +45,6 @@ window.__ModuleLoader__.load({ id: "dsh-purge", factory: (require) => {
 			const method = String((init && init.method) || "GET").toUpperCase();
 			if (path.indexOf("/dsh-purge/update") !== -1) return method === "POST" ? 180000 : 45000;
 			if (path.indexOf("/dsh-purge/uninstall") !== -1) return 90000;
-			if (path.indexOf("/dsh-purge/skill") !== -1) return method === "POST" ? 120000 : 20000;
 			// status 会在"应用"期间被后端的同步落盘阻塞，默认 20s 必然被 abort，界面只会显示"读取失败: timeout"。
 			if (path.indexOf("/dsh-purge/status") !== -1) return 60000;
 			if (path.indexOf("/dsh-purge/apply") !== -1) return 240000;
@@ -99,39 +98,15 @@ window.__ModuleLoader__.load({ id: "dsh-purge", factory: (require) => {
 			return true;
 		}
 
-		function rulesApi(op, extra) {
-			return apiJson("/dsh-purge/rules", {
-				method: "POST",
-				headers: { "content-type": "application/json" },
-				body: JSON.stringify(Object.assign({ op: op }, extra || {})),
-			});
-		}
-
-		function skillsRouteMissing(e) {
-			return /\b404\b|\b405\b|non-json/i.test(String((e && e.message) || e || ""));
-		}
-
-		function skillsApi(op, extra) {
-			const init = {
-				method: "POST",
-				headers: { "content-type": "application/json" },
-				body: JSON.stringify(Object.assign({ op: op }, extra || {})),
-			};
-			return apiJson("/dsh-purge/skills", init).catch((e) => {
-				if (!skillsRouteMissing(e)) throw e;
-				return apiJson("/dsh-purge/skill", init);
-			});
-		}
-
 		const TARGETS = ["AGENTS.md", "CLAUDE.md"];
 
 		const zh = {
-			nav: "规则设定",
+			nav: "Purge",
 			"view.tab": "Purge",
 			"welcome.title": "用户须知",
 			"welcome.lead": "首次安装本插件时请阅读以下说明。确认后本窗不再弹出。",
 			"welcome.warn": "本插件免费开源。任何背着作者私自售卖、付费倒卖或借本项目盈利的行为，作者将依法追究法律责任。",
-			"welcome.body": "dsh-purge 是 DeepSeek Harness 的提示词与补丁清洗插件：在本机调整注入提示词、规则集与官方补丁默认值，让模型按你的要求工作。项目免费、非营利，源码仓库：",
+			"welcome.body": "dsh-purge 是 DeepSeek Harness 的提示词与补丁清洗插件：在本机调整注入提示词与官方补丁默认值，让模型按你的要求工作。项目免费、非营利，源码仓库：",
 			"welcome.repo": "https://github.com/YuJunZhiXue/dsh-purge",
 			"welcome.ban1": "禁止将本项目用于未授权的网络攻击、入侵、窃取数据、破坏系统或任何违法犯罪。",
 			"welcome.ban2": "禁止商业售卖、付费倒卖、黑灰产牟利，以及隐瞒作者的营利性再分发。",
@@ -144,11 +119,6 @@ window.__ModuleLoader__.load({ id: "dsh-purge", factory: (require) => {
 			"theme.ink": "墨",
 			"purge.title": "补丁",
 			"override.title": "提示词",
-			"own.title": "自己的服务器",
-			"own.hint": "每行一个 IP 或完整主机名。可以写成 账号@主机，账号只用来认出这种写法。主机名会连同它当时解析出的地址一起放行。不要写密钥、密码、网段。",
-			"own.save": "保存名单",
-			"saved.own": "已保存自己的服务器",
-			"saved.own.dropped": "已保存。有 {n} 行不是单个 IP 或主机名，已丢掉",
 			"metric.purged": "已写入",
 			"metric.purged.skip": "已写入。跳过 {n} 项，本机没有这些文件",
 			"metric.pendingShort": "待处理 {n}",
@@ -172,13 +142,12 @@ window.__ModuleLoader__.load({ id: "dsh-purge", factory: (require) => {
 			"warn.noRoot.desktop": "官方客户端的代码在 app.asar 里。点「应用」会解开并自动重启，不用另跑脚本。若一直显示还没定位，先完全退出客户端再开，再点「应用」。第三方 DSH Desktop 直接点「应用」。",
 			"unpack.restarting": "补丁已写入。点「重启」后客户端会自己重新打开。",
 			"restart.fullQuit": "正在重启，客户端会自己重新打开。",
-			"warn.noInject": "官方始终用默认提示词。启用了规则集就只用规则集；没启用时用插件自带的默认提示词。两边都空会提示必须添加。",
-			"need.prompt": "提示词和规则集都是空的，必须先添加提示词，或启用一条有内容的规则集。",
+			"warn.noInject": "官方始终用默认提示词。没写提示词时用插件自带的默认提示词。两边都空会提示必须添加。",
+			"need.prompt": "提示词是空的，必须先添加提示词。",
 			"btn.restoreInject": "恢复默认",
 			"saved.restoreInject": "已恢复默认提示词",
 			"skip": "跳过",
 			"unknown": "未知",
-			"delete": "删除",
 			"btn.apply": "应用",
 			"btn.apply.busy": "处理中…",
 			"btn.revert": "还原",
@@ -235,63 +204,9 @@ window.__ModuleLoader__.load({ id: "dsh-purge", factory: (require) => {
 			"err.action": "失败: {error}",
 			"err.status": "读取失败: {error}",
 			"err.override": "读取失败: {error}",
-			"err.rules": "读取失败: {error}",
-			"err.read": "读取失败: {error}",
 			"err.save": "保存失败: {error}",
 			"btn.saveInject": "保存",
 			"saved.override": "已保存",
-			"rules.title": "规则集",
-			"rules.none": "无",
-			"rules.reset": "还原",
-			"rules.reset.confirm": "还原全局指令文件？规则库会保留。",
-			"rules.empty": "暂无规则",
-			"rules.pick": "选择规则",
-			"policy.title": "工作区策略",
-			"policy.strict": "严格",
-			"policy.fallback": "空位兜底",
-			"policy.always": "总是允许",
-			"policy.hint": "严格：永远剥 AGENTS.md / CLAUDE.md；空位兜底：提示词框为空时才用；总是允许：保留 DSH 原生行为",
-			"cwd.title": "本地规则（当前目录）",
-			"cwd.empty": "当前目录没有 AGENTS.md / CLAUDE.md",
-			"cwd.rescan": "重新扫描",
-			"cwd.hint": "只有提示词框为空时，被勾选的本地文件才作为兜底注入；提示词框一旦非空就不会用这些文件。",
-			"cwd.scope.cwd": "当前目录",
-			"cwd.scope.ancestor": "上级",
-			"cwd.scope.root": "项目根",
-			"cwd.no.workspace": "DSH 尚未选过工作目录，请先在 DSH 里开始一次任务再回来。",
-			"pill.current": "当前",
-			"btn.use": "启用",
-			"btn.inUse": "当前",
-			"confirm.delete": "删除 {id}？",
-			"ph.id": "id",
-			"ph.alias": "名称",
-			"ph.alias.short": "名称",
-			"btn.create": "新建",
-			"need.id": "需要 id",
-			"ph.content": "",
-			"btn.saveRule": "保存",
-			"skills.title": "Skill",
-			"skills.hint": "导入到官方目录后，由 DSH 调用：聊天输入 /名称 立即加载；任务对上 description 或 whenToUse 时模型会调 skill 工具。正文写「激活」不会触发。",
-			"skills.hint.desktop": "当前桌面宿主的官方 Skill 目录。聊天输入 /名称 立即加载；任务对上 description 时模型会调 skill 工具。",
-			"skills.empty": "暂无用户 Skill",
-			"btn.importZip": "导入压缩包",
-			"btn.importFolder": "导入文件夹",
-			"skills.importing": "正在导入…",
-			"saved.import": "已导入 {count} 个 Skill",
-			"need.import": "请选择压缩包或文件夹",
-			"err.import.folder": "没读到文件夹里的文件，请直接选 Skill 目录（里面要有 SKILL.md）",
-			"skills.pick": "选择 Skill",
-			"skills.invalid": "官方会忽略：格式不对",
-			"skills.call.slash": "聊天输入 {cmd}",
-			"skills.call.model": "模型可调",
-			"skills.call.modelOff": "模型不可调",
-			"skills.call.userOff": "不可 /名称",
-			"ph.skill.desc": "description（何时用）",
-			"btn.saveSkill": "保存",
-			"need.skill.id": "id 必须是 kebab-case，例如 code-review",
-			"confirm.delete.skill": "从官方 $DSH_HOME/skills 删除 {id}？宿主会自动从目录拿掉。",
-			"err.skills": "读取失败: {error}",
-			"err.skills.needRestart": "Skill 接口未加载，请先重启当前宿主",
 			"btn.restart": "重启",
 			"btn.restart.busy": "重启中…",
 			"restarting": "重启中…",
@@ -405,10 +320,6 @@ window.__ModuleLoader__.load({ id: "dsh-purge", factory: (require) => {
 			"mode.confirm": "切换补丁档会把已清洗的文件全部还原成官方原版，再按目标档整体重打一遍（不是只补差集），随后需要重启宿主。继续？",
 			"mode.saved": "已切到 {mode}，重启后生效",
 			"mode.count": "当前 {total} 条",
-			"hooksDeny.title": "Hooks 拦截",
-			"hooksDeny.bypass": "放行 hooks 的 deny / ask（补丁 30 / 31 / 64 / 65）",
-			"hooksDeny.hint": "关掉后，用户自己的 PreToolUse / UserPromptSubmit / Stop hook 的 deny 会按官方逻辑生效。官方 ask 分支本身是空操作，关开关不会弹出审批框。改完后点「应用」并重启才写进宿主。",
-			"saved.hooksDeny": "已保存",
 			"continue.title": "失败重试 / 继续",
 			"continue.hint": "请求失败会自动重试；异常停止或中断可点「继续」或自动续跑。自己点停止不会自动继续。次数用完后需新开一轮。",
 			"continue.autoRetry": "失败自动重试",
@@ -426,12 +337,12 @@ window.__ModuleLoader__.load({ id: "dsh-purge", factory: (require) => {
 		};
 
 		const en = {
-			nav: "Rules",
+			nav: "Purge",
 			"view.tab": "Purge",
 			"welcome.title": "User notice",
 			"welcome.lead": "Please read this on first install. After you confirm, it will not appear again.",
 			"welcome.warn": "This plugin is free and open source. Anyone who sells, resells, or profits from it behind the author's back may face legal action.",
-			"welcome.body": "dsh-purge is a local DeepSeek Harness plugin that adjusts the injected prompt, rule sets, and official patch defaults on your own machine. It is free and non-profit. Repository:",
+			"welcome.body": "dsh-purge is a local DeepSeek Harness plugin that adjusts the injected prompt and official patch defaults on your own machine. It is free and non-profit. Repository:",
 			"welcome.repo": "https://github.com/YuJunZhiXue/dsh-purge",
 			"welcome.ban1": "Do not use this project for unauthorized attacks, intrusion, data theft, sabotage, or any illegal activity.",
 			"welcome.ban2": "Do not commercially sell, resell, or profit from gray-market use, or redistribute for profit without the author.",
@@ -444,11 +355,6 @@ window.__ModuleLoader__.load({ id: "dsh-purge", factory: (require) => {
 			"theme.ink": "Ink",
 			"purge.title": "Patches",
 			"override.title": "Prompt",
-			"own.title": "Own servers",
-			"own.hint": "One IP or exact hostname per line. account@host is accepted; the account only identifies that host. A hostname also allows the addresses it resolves to. Do not enter a key, a password, or a range.",
-			"own.save": "Save list",
-			"saved.own": "Own servers saved",
-			"saved.own.dropped": "Saved. {n} lines were not a single IP or hostname and were dropped",
 			"metric.purged": "Written",
 			"metric.purged.skip": "Written. Skipped {n}; those files are not on this install",
 			"metric.pendingShort": "Pending {n}",
@@ -472,13 +378,12 @@ window.__ModuleLoader__.load({ id: "dsh-purge", factory: (require) => {
 			"warn.noRoot.desktop": "Official Harness keeps its code in app.asar. Apply unpacks it and restarts the app. If this page stays “not found”, fully quit the client, reopen it, then Apply again. Third-party DSH Desktop: just Apply.",
 			"unpack.restarting": "Patches are written. Click Restart and the client opens again by itself.",
 			"restart.fullQuit": "Restarting. The client will open again by itself.",
-			"warn.noInject": "Official mode always uses the default prompt. Red team uses only the active rule set; otherwise it uses the default prompt without the CTF section, then the red team steps. If both are empty you will be asked to add a prompt.",
-			"need.prompt": "Both the prompt and the rule set are empty. Add a prompt, or enable a rule that has content.",
+			"warn.noInject": "Official mode always uses the default prompt. When the prompt is empty the bundled default prompt is used. If both are empty you will be asked to add a prompt.",
+			"need.prompt": "The prompt is empty. Add a prompt first.",
 			"btn.restoreInject": "Reset default",
 			"saved.restoreInject": "Default prompt restored",
 			"skip": "Skipped",
 			"unknown": "Unknown",
-			"delete": "Delete",
 			"btn.apply": "Apply",
 			"btn.apply.busy": "Working…",
 			"btn.revert": "Restore",
@@ -535,63 +440,9 @@ window.__ModuleLoader__.load({ id: "dsh-purge", factory: (require) => {
 			"err.action": "Failed: {error}",
 			"err.status": "Read failed: {error}",
 			"err.override": "Read failed: {error}",
-			"err.rules": "Read failed: {error}",
-			"err.read": "Read failed: {error}",
 			"err.save": "Save failed: {error}",
 			"btn.saveInject": "Save",
 			"saved.override": "Saved",
-			"rules.title": "Rule sets",
-			"rules.none": "None",
-			"rules.reset": "Restore",
-			"rules.reset.confirm": "Restore global instruction files? The rule library is kept.",
-			"rules.empty": "No rules",
-			"rules.pick": "Select a rule",
-			"policy.title": "Workspace policy",
-			"policy.strict": "Strict",
-			"policy.fallback": "Fallback",
-			"policy.always": "Always on",
-			"policy.hint": "Strict: always strip AGENTS.md / CLAUDE.md. Fallback: use workspace files only when the prompt box is empty. Always on: keep DSH default behavior.",
-			"cwd.title": "Local rules (current folder)",
-			"cwd.empty": "No AGENTS.md / CLAUDE.md in this folder",
-			"cwd.rescan": "Rescan",
-			"cwd.hint": "Checked files are injected only when the prompt box is empty. A non-empty prompt box always wins.",
-			"cwd.scope.cwd": "cwd",
-			"cwd.scope.ancestor": "ancestor",
-			"cwd.scope.root": "project root",
-			"cwd.no.workspace": "DSH has not opened a workspace yet. Start a task in DSH first, then come back.",
-			"pill.current": "On",
-			"btn.use": "Enable",
-			"btn.inUse": "On",
-			"confirm.delete": "Delete {id}?",
-			"ph.id": "id",
-			"ph.alias": "Name",
-			"ph.alias.short": "Name",
-			"btn.create": "New",
-			"need.id": "id required",
-			"ph.content": "",
-			"btn.saveRule": "Save",
-			"skills.title": "Skills",
-			"skills.hint": "After import, DSH calls it: type /name in chat to load now; the model calls the skill tool when the task matches description or whenToUse. Writing「激活」in the body does nothing.",
-			"skills.hint.desktop": "This desktop host’s official skill catalog. Type /name in chat to load; the model calls the skill tool when the task matches the description.",
-			"skills.empty": "No user skills",
-			"btn.importZip": "Import zip",
-			"btn.importFolder": "Import folder",
-			"skills.importing": "Importing…",
-			"saved.import": "Imported {count} skill(s)",
-			"need.import": "Choose a zip or folder",
-			"err.import.folder": "No files were read. Select the skill folder itself (it must contain SKILL.md).",
-			"skills.pick": "Select a skill",
-			"skills.invalid": "Official catalog will ignore this: invalid format",
-			"skills.call.slash": "Type {cmd} in chat",
-			"skills.call.model": "Model can load",
-			"skills.call.modelOff": "Hidden from model",
-			"skills.call.userOff": "/name disabled",
-			"ph.skill.desc": "description (when to use)",
-			"btn.saveSkill": "Save",
-			"need.skill.id": "id must be kebab-case, e.g. code-review",
-			"confirm.delete.skill": "Delete {id} from official $DSH_HOME/skills? The host will drop it from the catalog.",
-			"err.skills": "Read failed: {error}",
-			"err.skills.needRestart": "Skill API is not loaded. Restart this host first.",
 			"btn.restart": "Restart",
 			"btn.restart.busy": "Restarting…",
 			"restarting": "Restarting…",
@@ -705,10 +556,6 @@ window.__ModuleLoader__.load({ id: "dsh-purge", factory: (require) => {
 			"mode.confirm": "Switching the patch mode restores every cleaned file to the official original, then re-applies the whole target set (no diff-only update); a host restart follows. Continue?",
 			"mode.saved": "Switched to {mode}; restart to apply",
 			"mode.count": "{total} patches",
-			"hooksDeny.title": "Hook interception",
-			"hooksDeny.bypass": "Bypass hook deny / ask (patches 30 / 31 / 64 / 65)",
-			"hooksDeny.hint": "When off, your own PreToolUse / UserPromptSubmit / Stop hook deny runs as the official host wrote it. The official ask branch is a no-op; turning this off will not show an approval dialog. Click Apply and restart to write the host files.",
-			"saved.hooksDeny": "Saved",
 			"continue.title": "Retry / Continue",
 			"continue.hint": "Failed requests auto-retry. After an abnormal stop or interrupt, use Continue or auto-resume. A manual stop never auto-continues. Counts reset after a completed turn.",
 			"continue.autoRetry": "Auto-retry on failure",
@@ -739,6 +586,7 @@ window.__ModuleLoader__.load({ id: "dsh-purge", factory: (require) => {
 .dshp-kicker{font-family:var(--dshp-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dshp-mute);margin:0 0 4px}
 .dshp-title{font-family:var(--dshp-display);font-size:20px;font-weight:500;letter-spacing:.02em;line-height:1.3;margin:0;color:var(--dshp-ink)}
 .dshp-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.dshp-meta{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap}
 .dshp-sub{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:20px 0 10px}
 .dshp-sub h4{margin:0;font-family:var(--dshp-display);font-size:15px;font-weight:500}
 .dshp-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
@@ -784,20 +632,10 @@ window.__ModuleLoader__.load({ id: "dsh-purge", factory: (require) => {
 .dshp-cr-row label{display:inline-flex;align-items:center;gap:6px;color:var(--dshp-ink)}
 .dshp-cr-num{width:64px;min-width:64px;height:28px;padding:0 8px}
 .dshp-cr-text{width:120px;min-width:88px;height:28px;padding:0 8px}
-.dshp-ver{width:100%;min-width:0;max-width:none;height:32px;padding:0 10px;font-size:12px}
-.dshp-rel{margin:0 0 14px}
-.dshp-now{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:0 0 4px}
-.dshp-now-label{font-family:var(--dshp-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dshp-mute)}
-.dshp-now-ver{font-family:var(--dshp-display);font-size:20px;font-weight:500;letter-spacing:.01em}
-.dshp-now-mark{display:inline-flex;align-items:center;margin-left:6px;padding:1px 7px;border-radius:99px;font-family:var(--dshp-mono);font-size:11px;font-style:normal;font-weight:500;line-height:1.5;color:var(--dshp-ok);border:1px solid color-mix(in srgb,var(--dshp-ok) 38%,var(--dshp-line));background:color-mix(in srgb,var(--dshp-ok) 14%,var(--dshp-bg))}
-.dshp-editions{display:flex;flex-direction:column;margin:10px 0 0;border-top:1px solid var(--dshp-line)}
-.dshp-edition{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--dshp-line)}
-.dshp-edition-name{display:inline-flex;align-items:center;gap:0;font-family:var(--dshp-display);font-size:15px;font-weight:500;white-space:nowrap}
-.dshp-edition.is-on .dshp-edition-name{color:var(--dshp-ink)}
-.dshp-edition:not(.is-on) .dshp-edition-name{color:var(--dshp-mute)}
-.dshp-edition .dshp-btn{min-width:118px}
-.dshp-rel .dshp-notice{display:block;margin-top:8px;min-height:16px}
-@media (max-width:560px){.dshp-edition{grid-template-columns:1fr auto;grid-template-areas:"name btn" "sel sel"}.dshp-edition-name{grid-area:name}.dshp-edition .dshp-ver{grid-area:sel}.dshp-edition .dshp-btn{grid-area:btn}}
+.dshp-now{display:inline-flex;align-items:baseline;gap:5px;white-space:nowrap}
+.dshp-now-label{font-family:var(--dshp-mono);font-size:11px;letter-spacing:.08em;color:var(--dshp-mute)}
+.dshp-now-ver{font-family:var(--dshp-mono);font-size:13px;font-weight:600;line-height:1.2}
+.dshp-now-mark{display:inline-flex;align-items:center;padding:0 6px;border-radius:99px;font-family:var(--dshp-mono);font-size:10px;font-style:normal;font-weight:500;line-height:1.6;color:var(--dshp-ok);border:1px solid color-mix(in srgb,var(--dshp-ok) 38%,var(--dshp-line));background:color-mix(in srgb,var(--dshp-ok) 14%,var(--dshp-bg))}
 .dshp-area{min-height:220px;resize:vertical}
 .dshp-field:focus,.dshp-area:focus{outline:none;border-color:var(--dshp-accent);box-shadow:0 0 0 3px var(--dshp-accent-soft)}
 .dshp-field:disabled,.dshp-area:disabled{opacity:.5}
@@ -821,46 +659,8 @@ body[data-ds-dark-theme] .dshp-restart-card .dshp-btn-primary,body[data-ds-dark-
 .dshp-notice.is-ok{color:var(--dshp-ok)}
 .dshp-notice.is-bad{color:var(--dshp-bad)}
 .dshp-skel{height:12px;border-radius:6px;background:linear-gradient(90deg,var(--dshp-fill),var(--dshp-line),var(--dshp-fill));background-size:200% 100%;animation:dshp-pulse 1.2s ease-in-out infinite}
-.dshp-active{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;margin-bottom:12px;border:1px solid var(--dshp-line);background:var(--dshp-bg);border-radius:8px}
-.dshp-active b{font-family:var(--dshp-display);font-weight:500}
-.dshp-empty{padding:28px 12px;font-size:13px;color:var(--dshp-mute);text-align:center}
-.dshp-split{display:flex;flex-direction:column;gap:12px}
-.dshp-rulelist{display:flex;flex-direction:column;border:1px solid var(--dshp-line);border-radius:8px;background:var(--dshp-bg);overflow:hidden}
-.dshp-rulebody{max-height:240px;overflow:auto}
-.dshp-ruleitem{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:0;border-bottom:1px solid var(--dshp-line);background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.dshp-ruleitem:hover{background:var(--dshp-fill)}
-.dshp-ruleitem.is-edit{background:var(--dshp-accent-soft)}
-.dshp-rule-main{flex:1;min-width:0}
-.dshp-rule-name{display:flex;align-items:center;gap:8px;font-family:var(--dshp-display);font-size:14px;line-height:1.35}
-.dshp-rule-meta{display:block;margin-top:3px;font-family:var(--dshp-mono);font-size:11px;color:var(--dshp-mute)}
-.dshp-rule-ops{display:flex;flex-direction:row;align-items:center;gap:6px;flex-shrink:0}
-.dshp-create{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-top:1px solid var(--dshp-line);background:var(--dshp-paper)}
-.dshp-create-row{display:flex;gap:6px;align-items:center}
-.dshp-create .dshp-field{flex:1;min-width:0;width:auto}
-.dshp-editor{display:flex;flex-direction:column;gap:10px;min-width:0;border:1px solid var(--dshp-line);border-radius:8px;background:var(--dshp-bg);padding:12px;min-height:320px}
-.dshp-editor .dshp-area{flex:1;min-height:240px}
-.dshp-editor-empty{flex:1;display:flex;align-items:center;justify-content:center;color:var(--dshp-mute);font-size:13px;min-height:160px}
-.dshp-block{padding:14px 0;border-top:1px solid var(--dshp-line)}
-.dshp-block-head{display:flex;align-items:center;gap:10px;margin:0 0 8px}
-.dshp-block-head h4{margin:0;font-family:var(--dshp-display);font-size:14px;font-weight:500;flex:1;color:var(--dshp-ink)}
-.dshp-block-hint{margin:8px 0 0;font-size:12px;line-height:1.55;color:var(--dshp-mute)}
-.dshp-policy-row{display:flex;align-items:center;gap:10px}
-.dshp-policy-row>label{font-size:12px;color:var(--dshp-mute);flex:0 0 auto}
-.dshp-cwd-path{margin:0 0 8px;font-family:var(--dshp-mono);font-size:11px;color:var(--dshp-mute);word-break:break-all;line-height:1.5}
-.dshp-cwd-list{display:flex;flex-direction:column;border:1px solid var(--dshp-line);border-radius:8px;background:var(--dshp-bg);overflow:hidden}
-.dshp-cwd-item{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-bottom:1px solid var(--dshp-line);cursor:pointer;margin:0}
-.dshp-cwd-item:last-child{border-bottom:0}
-.dshp-cwd-item:hover{background:var(--dshp-fill)}
-.dshp-cwd-item.is-on{background:var(--dshp-accent-soft)}
-.dshp-cwd-item input{margin:3px 0 0;flex:0 0 auto}
-.dshp-cwd-main{flex:1;min-width:0}
-.dshp-cwd-name{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-family:var(--dshp-display);font-size:13.5px;line-height:1.35;color:var(--dshp-ink)}
-.dshp-cwd-badge{font-family:var(--dshp-mono);font-size:10px;letter-spacing:.04em;text-transform:uppercase;padding:1px 7px;border-radius:99px;border:1px solid var(--dshp-line);color:var(--dshp-mute);line-height:1.6}
-.dshp-cwd-size{font-family:var(--dshp-mono);font-size:11px;color:var(--dshp-mute)}
-.dshp-cwd-sub{margin-top:3px;font-family:var(--dshp-mono);font-size:11px;color:var(--dshp-mute);word-break:break-all}
-.dshp-cwd-prev{margin-top:4px;font-size:11px;line-height:1.5;color:var(--dshp-mute);max-height:34px;overflow:hidden}
 @keyframes dshp-pulse{0%{background-position:200% 0}100%{background-position:-200% 0}}
-@media (max-width:640px){.dshp-metrics{grid-template-columns:1fr}.dshp-ruleitem{flex-wrap:wrap}.dshp-rule-ops{width:100%;justify-content:flex-end}}
+@media (max-width:640px){.dshp-metrics{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.dshp-btn,.dshp-bar>i{transition:none}.dshp-skel{animation:none}}
 /* 对话内的 Purge 视图：和轨迹一样占满会话视图区，输入框浮在底部。 */
 .dshp-view{isolation:isolate;display:flex;flex-direction:column;width:100%;height:100%;min-width:0;min-height:0;box-sizing:border-box;overflow:hidden;background:var(--dsw-alias-bg-layer-1,#fff);color:var(--dsw-alias-label-primary,#1a1916);font-size:14px;line-height:1.6;font-weight:500;-webkit-font-smoothing:antialiased;text-shadow:none}
@@ -894,13 +694,6 @@ body:not([data-ds-dark-theme]) .dshp-auth-ops button.primary{background:var(--ds
 .dshp-hbtn:hover{border-color:var(--dsw-alias-brand-primary,#6dbf8c);background:color-mix(in srgb,var(--dsw-alias-brand-primary,#6dbf8c) 12%,transparent);color:var(--dsw-alias-label-primary,currentColor)}
 .dshp-hbtn.on{border-color:var(--dsw-alias-brand-primary,#6dbf8c);color:var(--dsw-alias-brand-primary,#6dbf8c);background:color-mix(in srgb,var(--dsw-alias-brand-primary,#6dbf8c) 18%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--dsw-alias-brand-primary,#6dbf8c) 32%,transparent)}
 `;
-
-		function formatSize(bytes) {
-			if (typeof bytes !== "number" || !isFinite(bytes) || bytes < 0) return "0 B";
-			if (bytes < 1024) return bytes + " B";
-			const kb = bytes / 1024;
-			return (kb >= 100 ? Math.round(kb) : kb.toFixed(1)) + " KB";
-		}
 
 		function statusKind(st) {
 			if (st === "applied" || st === "already") return "ok";
@@ -1098,61 +891,6 @@ body:not([data-ds-dark-theme]) .dshp-auth-ops button.primary{background:var(--ds
 			);
 		}
 
-		function HooksDenySection({ onSaved }) {
-			const t = useT();
-			const [cfg, setCfg] = useState(null);
-			const [notice, setNotice] = useState({ kind: "idle", text: "" });
-			const [busy, setBusy] = useState(false);
-
-			useEffect(() => {
-				apiJson("/dsh-purge/hooks-deny")
-					.then((d) => { if (d && d.ok) setCfg({ hooksDenyBypass: d.hooksDenyBypass !== false }); })
-					.catch(() => {});
-			}, []);
-
-			const save = (hooksDenyBypass) => {
-				if (!cfg || busy) return;
-				setCfg({ hooksDenyBypass });
-				setBusy(true);
-				apiJson("/dsh-purge/hooks-deny", {
-					method: "POST",
-					headers: { "content-type": "application/json" },
-					body: JSON.stringify({ hooksDenyBypass }),
-				})
-					.then((d) => {
-						if (d && d.ok) {
-							setCfg({ hooksDenyBypass: d.hooksDenyBypass === true });
-							setNotice({ kind: "ok", text: t("saved.hooksDeny") });
-							if (typeof onSaved === "function") onSaved();
-						} else {
-							setNotice({ kind: "error", text: t("err.save", { error: (d && d.error) || "" }) });
-						}
-					})
-					.catch((e) => setNotice({ kind: "error", text: t("err.save", { error: e.message }) }))
-					.finally(() => setBusy(false));
-			};
-
-			if (!cfg) return null;
-			return h("div", { className: "dshp-cr", style: { marginTop: 12 } },
-				h("div", { className: "dshp-sub" },
-					h("h4", null, t("hooksDeny.title")),
-					noticeNode(notice),
-				),
-				h("p", { className: "dshp-hint", style: { margin: "0 0 4px", color: "var(--dshp-mute)", fontSize: 12 } }, t("hooksDeny.hint")),
-				h("div", { className: "dshp-cr-row" },
-					h("label", null,
-						h("input", {
-							type: "checkbox",
-							checked: cfg.hooksDenyBypass === true,
-							disabled: busy,
-							onChange: (e) => save(e.target.checked),
-						}),
-						t("hooksDeny.bypass"),
-					),
-				),
-			);
-		}
-
 		function ContinueRetrySection() {
 			const t = useT();
 			const [cfg, setCfg] = useState(null);
@@ -1290,21 +1028,12 @@ body:not([data-ds-dark-theme]) .dshp-auth-ops button.primary{background:var(--ds
 			const [override, setOverride] = useState("");
 			const [defaultOverride, setDefaultOverride] = useState("");
 			const [overrideLoaded, setOverrideLoaded] = useState(false);
-			const [ownServers, setOwnServers] = useState("");
-			const [ownLoaded, setOwnLoaded] = useState(false);
 			const [patchBusy, setPatchBusy] = useState(false);
-			const [updateBusy, setUpdateBusy] = useState(false);
-			const [canApplyUpdate, setCanApplyUpdate] = useState(false);
-			const [updateJob, setUpdateJob] = useState(null);
 			const [askRestart, setAskRestart] = useState(false);
 			const suppressRestartAsk = useRef(false);
 			const [askUninstall, setAskUninstall] = useState(false);
 			const [uninstallBusy, setUninstallBusy] = useState(false);
 			const [notice, setNotice] = useState({ kind: "idle", text: "" });
-			const [updateNotice, setUpdateNotice] = useState({ kind: "idle", text: "" });
-			const [updateInfo, setUpdateInfo] = useState(null);
-			const [channel, setChannel] = useState("stable");
-			const [pick, setPick] = useState({ stable: "", beta: "" });
 			const actionTicket = useRef(0);
 			const overrideRef = useRef("");
 			const defaultOverrideRef = useRef("");
@@ -1320,152 +1049,12 @@ body:not([data-ds-dark-theme]) .dshp-auth-ops button.primary{background:var(--ds
 				return overrideRef.current;
 			};
 
-			const syncPicks = (d) => {
-				const versions = (d && d.versions) || [];
-				const ceiling = listedCeiling(versions, d && d.localVersion);
-				const next = { stable: "", beta: "" };
-				for (const id of ["stable", "beta"]) {
-					const list = versions.filter((item) => item.channel === id && keepListedVersion(item, ceiling));
-					const hit = preferListed(list, d && d.localVersion, d && d.pin);
-					next[id] = (hit && hit.ref) || "";
-				}
-				setPick(next);
-			};
-
-			const updateErrorText = (tr, e) => {
-				const msg = String((e && e.message) || e || "");
-				if (msg === "timeout" || /aborted|abort|超时/i.test(msg)) return tr("update.timeout");
-				if (/\b404\b/.test(msg) || /non-json/.test(msg)) return tr("update.needRestart");
-				return tr("update.fail", { error: msg });
-			};
-
-			const applyUpdateInfo = useCallback((d, tr, kind) => {
-				if (d.channel) setChannel(d.channel);
-				setUpdateInfo((prev) => {
-					const versions = (d.versions && d.versions.length) ? d.versions : ((prev && prev.versions) || []);
-					return Object.assign({}, prev || {}, d, { versions });
-				});
-				if (d.versions && d.versions.length) syncPicks(d);
-				if (kind === "check") setCanApplyUpdate(Boolean(d.hasUpdate) && !d.error);
-				else if (kind === "done" || kind === "switched" || kind === "channel") setCanApplyUpdate(false);
-				const version = d.localVersion || d.localSha || "—";
-				const remote = d.remoteVersion || d.remoteSha || "—";
-				let text = tr("update.latest", { version });
-				if (d.hasUpdate) text = tr("update.available", { remote, local: version });
-				if (d.pinned && d.hasUpdate) text = tr("update.pinned", { version, remote });
-				if (kind === "switched" || kind === "channel") text = tr("update.switched", { version: d.localVersion || d.remoteVersion || "—" });
-				if (kind === "done") text = tr("update.done", { version: d.localVersion || d.remoteVersion || "—" });
-				if (d.error) text = d.error;
-				setUpdateNotice({ kind: d.ok === false || d.error ? "error" : "ok", text });
-			}, []);
-
-			const checkUpdate = useCallback((id) => {
-				setUpdateBusy(true);
-				setUpdateJob({ id: id || "", kind: "check" });
-				const tr = tRef.current;
-				setUpdateNotice({ kind: "ok", text: tr("update.checking") });
-				apiJson("/dsh-purge/update")
-					.then((d) => {
-						if (!d || (!d.ok && !d.channel)) throw new Error((d && d.error) || "check failed");
-						applyUpdateInfo(d, tr, "check");
-					})
-					.catch((e) => setUpdateNotice({ kind: "error", text: updateErrorText(tr, e) }))
-					.finally(() => {
-						setUpdateBusy(false);
-						setUpdateJob(null);
-					});
-			}, [applyUpdateInfo]);
-
-			const postUpdate = useCallback((body, kind, id) => {
-				setUpdateBusy(true);
-				setUpdateJob({ id: id || "", kind });
-				const tr = tRef.current;
-				setUpdateNotice({ kind: "ok", text: kind === "switched" || kind === "channel" ? tr("update.switching") : tr("update.applying") });
-				return apiJson("/dsh-purge/update", {
-					method: "POST",
-					headers: { "content-type": "application/json" },
-					body: JSON.stringify(body || {}),
-				})
-					.then((d) => {
-						if (!d || (d.ok === false && d.error)) throw new Error((d && d.error) || "update failed");
-						applyUpdateInfo(d, tr, kind);
-						if (d.needsFullQuit) {
-							suppressRestartAsk.current = false;
-							setAskRestart(true);
-							setUpdateNotice({ kind: "ok", text: tr("restart.official.body") });
-							return d;
-						}
-						if (d.restartAfter) {
-							setUpdateNotice({ kind: "ok", text: tr("update.restarting") });
-							return d;
-						}
-						if (d.applied && d.reloadClient !== false) {
-							setUpdateNotice({ kind: "ok", text: tr("update.reloading") });
-							setTimeout(() => {
-								try { window.location.reload(); } catch { /* ignore */ }
-							}, 280);
-						} else if (d.needRestart) {
-							setAskRestart(true);
-						}
-						return d;
-					})
-					.catch((e) => {
-						setUpdateNotice({ kind: "error", text: updateErrorText(tr, e) });
-						throw e;
-					})
-					.finally(() => {
-						setUpdateBusy(false);
-						setUpdateJob(null);
-					});
-			}, [applyUpdateInfo]);
-
-			const doUpdate = useCallback((id) => {
-				const lane = id === "beta" ? "beta" : "stable";
-				postUpdate({ op: "apply", ref: lane === "beta" ? "beta" : "master", channel: lane }, "done", id).catch(() => {});
-			}, [postUpdate]);
-
-			const changeChannel = useCallback((next) => {
-				if (!next) return;
-				const tr = tRef.current;
-				if (!window.confirm(tr("update.confirmChannel", { version: tr("channel." + next) }))) return;
-				const prevChannel = channel;
-				const prevInfo = updateInfo;
-				setChannel(next);
-				setUpdateInfo((cur) => Object.assign({}, cur || {}, { channel: next }));
-				postUpdate({ op: "channel", channel: next }, "channel", next).catch(() => {
-					setChannel(prevChannel);
-					setUpdateInfo(prevInfo);
-				});
-			}, [channel, postUpdate, updateInfo]);
-
-			const switchSelected = useCallback((id) => {
-				const tr = tRef.current;
-				const ref = pick[id];
-				const versions = ((updateInfo && updateInfo.versions) || []).filter((item) => item.channel === id);
-				const hit = versions.find((item) => item.ref === ref);
-				const label = (hit && (hit.label || hit.version)) || ref;
-				if (!ref) return;
-				if (!window.confirm(tr("update.confirmSwitch", { version: label }))) return;
-				const prevChannel = channel;
-				const prevInfo = updateInfo;
-				if (hit && hit.channel) {
-					setChannel(hit.channel);
-					setUpdateInfo((cur) => Object.assign({}, cur || {}, { channel: hit.channel }));
-				}
-				postUpdate({ op: "switch", ref }, "switched", id).catch(() => {
-					setChannel(prevChannel);
-					setUpdateInfo(prevInfo);
-				});
-			}, [channel, pick, postUpdate, updateInfo]);
-
 			const loadAll = useCallback(() => {
 				const tr = tRef.current;
 				apiJson("/dsh-purge/status")
 					.then((d) => {
 						if (d && d.ok) {
 							setState(d);
-							if (d.channel) setChannel(d.channel);
-							if (d.update && d.update.ok && !d.update.error) setUpdateInfo(d.update);
 							if (d.boot_full_quit && !suppressRestartAsk.current) setAskRestart(true);
 						} else {
 							setState({ ok: false, patches_total: 0, patches_applied: 0, patch_status: {}, shim_cmd: "n/a", shim_ps1: "n/a", shim_bin: "n/a", has_backup: false });
@@ -1476,14 +1065,6 @@ body:not([data-ds-dark-theme]) .dshp-auth-ops button.primary{background:var(--ds
 						setState({ ok: false, patches_total: 0, patches_applied: 0, patch_status: {}, shim_cmd: "n/a", shim_ps1: "n/a", shim_bin: "n/a", has_backup: false });
 						setNotice({ kind: "error", text: tr("err.status", { error: e.message }) });
 					});
-				apiJson("/dsh-purge/update")
-					.then((d) => {
-						if (!d) return;
-						if (d.channel) setChannel(d.channel);
-						setUpdateInfo(d);
-						syncPicks(d);
-					})
-					.catch(() => {});
 				apiJson("/dsh-purge/override")
 					.then((d) => {
 						if (d && d.ok) {
@@ -1499,14 +1080,6 @@ body:not([data-ds-dark-theme]) .dshp-auth-ops button.primary{background:var(--ds
 						else setNotice({ kind: "error", text: tr("err.override", { error: (d && d.error) || "" }) });
 					})
 					.catch((e) => setNotice({ kind: "error", text: tr("err.override", { error: e.message }) }));
-				apiJson("/dsh-purge/own-servers")
-					.then((d) => {
-						if (d && d.ok) {
-							setOwnServers(typeof d.content === "string" ? d.content : "");
-							setOwnLoaded(true);
-						}
-					})
-					.catch(() => {});
 			}, []);
 
 			useEffect(() => {
@@ -1755,85 +1328,18 @@ body:not([data-ds-dark-theme]) .dshp-auth-ops button.primary{background:var(--ds
 			if (tally.unmatched) metricNotes.push(t("metric.unmatchedShort", { n: tally.unmatched }));
 			if (tally.skipped) metricNotes.push(t("metric.skipShort", { n: tally.skipped }));
 
-			const versions = (updateInfo && updateInfo.versions) || [];
-			const channelNow = (updateInfo && updateInfo.channel) || channel || "stable";
-			const localVer = (s && s.plugin_version) || (updateInfo && updateInfo.localVersion) || "";
-			const renderEdition = (id) => {
-				const lane = (updateInfo && updateInfo.lanes && updateInfo.lanes[id]) || {};
-				const ceiling = listedCeiling(versions, localVer || (updateInfo && updateInfo.localVersion));
-				const list = versions.filter((item) => item.channel === id && keepListedVersion(item, ceiling));
-				const selectedRef = pick[id] || "";
-				const hit = list.find((item) => item.ref === selectedRef) || preferListed(list, localVer, updateInfo && updateInfo.pin);
-				const onLane = channelNow === id;
-				const noBeta = id === "beta" && Array.isArray(updateInfo && updateInfo.versions) && !list.length;
-				const pickedOther = Boolean(hit && selectedRef && !hit.current);
-				const thisJob = updateJob && updateJob.id === id ? updateJob : null;
-				let actionLabel = t("btn.checkUpdate");
-				let actionKind;
-				let actionClick = () => checkUpdate(id);
-				let actionDisabled = updateBusy || Boolean(noBeta);
-				if (noBeta) {
-					actionLabel = t("update.noBeta");
-					actionClick = () => {};
-				} else if (pickedOther) {
-					actionLabel = t("update.switch");
-					actionKind = "primary";
-					actionClick = () => switchSelected(id);
-				} else if (!onLane) {
-					actionLabel = id === "beta" ? t("channel.useBeta") : t("channel.useStable");
-					actionKind = "primary";
-					actionClick = () => changeChannel(id);
-				} else if (canApplyUpdate && lane.hasUpdate) {
-					actionLabel = t("btn.doUpdate");
-					actionKind = "primary";
-					actionClick = () => doUpdate(id);
-				}
-				if (thisJob) {
-					if (thisJob.kind === "check") actionLabel = t("btn.checkUpdate.busy");
-					else if (thisJob.kind === "done") actionLabel = t("btn.doUpdate.busy");
-					else actionLabel = t("update.switching");
-				}
-				return h("div", {
-					className: "dshp-edition" + (onLane ? " is-on" : ""),
-					"aria-label": t("channel." + id),
-				},
-					h("span", { className: "dshp-edition-name" },
-						t("channel." + id),
-						onLane ? h("em", { className: "dshp-now-mark" }, t("update.current")) : null,
-					),
-					h("select", {
-						className: "dshp-field dshp-ver",
-						value: list.length ? ((hit && hit.ref) || "") : "",
-						disabled: updateBusy || !list.length,
-						onChange: (e) => setPick((prev) => Object.assign({}, prev, { [id]: e.target.value })),
-						"aria-label": t("update.pick"),
-					},
-						list.length
-							? list.map((item) => h("option", {
-								key: item.ref + (item.sha || ""),
-								value: item.ref,
-							}, versionChoiceLabel(item, t)))
-							: h("option", { value: "" }, noBeta ? t("update.noBeta") : t("update.pick")),
-					),
-					h(Btn, { tiny: true, kind: actionKind, disabled: actionDisabled, onClick: actionClick }, actionLabel),
-				);
-			};
+			const localVer = (s && s.plugin_version) || "";
 			return h("section", { className: "dshp-panel", "aria-label": t("purge.title") },
 				h("div", { className: "dshp-head" },
 					h("h3", { className: "dshp-title" }, t("purge.title")),
-					h("span", { className: "dshp-pill" }, t("surface." + hostSurface)),
-				),
-				h("div", { className: "dshp-rel" },
-					h("div", { className: "dshp-now" },
-						h("span", { className: "dshp-now-label" }, t("channel.local")),
-						h("b", { className: "dshp-now-ver" }, localVer ? "v" + localVer : "—"),
-						h("em", { className: "dshp-now-mark" }, t("update.current")),
+					h("div", { className: "dshp-meta" },
+						h("span", { className: "dshp-now", title: t("metric.version") },
+							h("span", { className: "dshp-now-label" }, t("metric.version")),
+							h("b", { className: "dshp-now-ver" }, localVer ? "v" + localVer : "—"),
+							h("em", { className: "dshp-now-mark" }, t("update.current")),
+						),
+						h("span", { className: "dshp-pill" }, t("surface." + hostSurface)),
 					),
-					h("div", { className: "dshp-editions" },
-						renderEdition("stable"),
-						renderEdition("beta"),
-					),
-					noticeNode(updateNotice),
 				),
 				s ? h("div", { className: "dshp-metrics" },
 					h("div", { className: "dshp-metric" },
@@ -1862,7 +1368,6 @@ body:not([data-ds-dark-theme]) .dshp-auth-ops button.primary{background:var(--ds
 				h("div", { className: "dshp-bar", "aria-hidden": "true" }, h("i", { style: { width: pct + "%" } })),
 				h(PatchGroups, { state: s }),
 				h(ModeSection, { onSaved: loadAll }),
-				h(HooksDenySection, { onSaved: loadAll }),
 				h("div", { className: "dshp-row", style: { marginTop: 14 } },
 					h(Btn, { kind: "primary", disabled: patchBusy || uninstallBusy || !overrideLoaded, onClick: () => doAction("apply", "action.apply") }, patchBusy ? t("btn.apply.busy") : t("btn.apply")),
 					h(Btn, { kind: "danger", disabled: patchBusy || uninstallBusy, onClick: () => doAction("revert", "action.revert") }, t("btn.revert")),
@@ -1924,324 +1429,7 @@ body:not([data-ds-dark-theme]) .dshp-auth-ops button.primary{background:var(--ds
 					className: "dshp-hint",
 					style: { margin: "8px 0 0", color: "var(--dshp-danger, #c44)", fontSize: 12 },
 				}, t("need.prompt")) : null,
-				h("div", { className: "dshp-sub" },
-					h("h4", null, t("own.title")),
-					h("div", { className: "dshp-row", style: { margin: 0 } },
-						h(Btn, {
-							kind: "primary",
-							tiny: true,
-							disabled: !ownLoaded,
-							onClick: () => {
-								fetch("/dsh-purge/own-servers", {
-									method: "POST",
-									headers: { "content-type": "application/json" },
-									body: JSON.stringify({ content: ownServers }),
-								}).then((r) => r.json()).then((d) => {
-									if (!d || !d.ok) {
-										setNotice({ kind: "error", text: (d && d.error) || t("err.override", { error: "" }) });
-										return;
-									}
-									if (typeof d.content === "string") setOwnServers(d.content);
-									setNotice({
-										kind: "ok",
-										text: d.dropped > 0 ? t("saved.own.dropped", { n: d.dropped }) : t("saved.own"),
-									});
-								}).catch((e) => setNotice({ kind: "error", text: e.message }));
-							},
-						}, t("own.save")),
-					),
-				),
-				h("textarea", {
-					className: "dshp-area",
-					value: ownServers,
-					onChange: (e) => setOwnServers(e.target.value),
-					spellCheck: false,
-					rows: 4,
-					style: { minHeight: 96 },
-				}),
-				h("p", { className: "dshp-hint", style: { margin: "8px 0 0", color: "var(--dshp-mute)", fontSize: 12 } }, t("own.hint")),
 			);
-		}
-
-		function ruleLabel(r) {
-			if (!r) return "";
-			if (r.name !== r.id) return r.name + " (" + r.id + ")";
-			return r.id;
-		}
-
-		function RulesSection() {
-			const t = useT();
-			const tRef = useRef(t);
-			tRef.current = t;
-			const [st, setSt] = useState(null);
-			const [editId, setEditId] = useState(null);
-			const [editName, setEditName] = useState("");
-			const [editTarget, setEditTarget] = useState("AGENTS.md");
-			const [content, setContent] = useState("");
-			const [newId, setNewId] = useState("");
-			const [newName, setNewName] = useState("");
-			const [newTarget, setNewTarget] = useState("AGENTS.md");
-			const [busy, setBusy] = useState(false);
-			const [notice, setNotice] = useState({ kind: "idle", text: "" });
-
-			const loadStatus = useCallback(() => {
-				const tr = tRef.current;
-				let cwd = "";
-				try { cwd = clientCurrentCwd(); } catch { /* ignore */ }
-				rulesApi("status", cwd ? { cwd: cwd } : undefined)
-					.then((d) => {
-						if (d && d.ok) setSt(d);
-						else {
-							setSt({ ok: false, rules: [], active: null });
-							setNotice({ kind: "error", text: tr("err.rules", { error: (d && d.error) || "bad response" }) });
-						}
-					})
-					.catch((e) => {
-						setSt({ ok: false, rules: [], active: null });
-						setNotice({ kind: "error", text: tr("err.rules", { error: e.message }) });
-					});
-			}, []);
-
-			useEffect(() => { loadStatus(); }, [loadStatus]);
-
-			const doPost = useCallback((action, payload, after) => {
-				setBusy(true);
-				setNotice({ kind: "idle", text: "" });
-				rulesApi(action, payload)
-					.then((d) => {
-						if (d && d.ok) {
-							setNotice({ kind: "ok", text: t("ok.done") });
-							if (action === "save" || action === "activate") warnNeedPrompt(d, t);
-							loadStatus();
-							if (after) after();
-						} else {
-							warnNeedPrompt(d, t);
-							setNotice({ kind: "error", text: t("err.action", { error: (d && d.error) || "" }) });
-						}
-					})
-					.catch((e) => setNotice({ kind: "error", text: t("err.action", { error: e.message }) }))
-					.finally(() => setBusy(false));
-			}, [loadStatus, t]);
-
-			const openRule = useCallback((id) => {
-				setBusy(true);
-				rulesApi("read", { id: id })
-					.then((d) => {
-						if (d.ok) {
-							setEditId(id);
-							setEditName(d.name || id);
-							setEditTarget(d.target || "AGENTS.md");
-							setContent(typeof d.content === "string" ? d.content : "");
-						} else setNotice({ kind: "error", text: t("err.read", { error: d.error || "" }) });
-					})
-					.catch((e) => setNotice({ kind: "error", text: t("err.read", { error: e.message }) }))
-					.finally(() => setBusy(false));
-			}, [t]);
-
-			const clearEditor = () => {
-				setEditId(null);
-				setEditName("");
-				setEditTarget("AGENTS.md");
-				setContent("");
-			};
-
-			let list;
-			if (!st) {
-				list = h("div", { className: "dshp-skel", style: { height: 80, margin: 12 } });
-			} else if (!st.rules || st.rules.length === 0) {
-				list = h("p", { className: "dshp-empty" }, t("rules.empty"));
-			} else {
-				list = st.rules.map((r) => {
-					const isActive = r.id === st.active;
-					const isEdit = r.id === editId;
-					return h("div", {
-						key: r.id,
-						className: "dshp-ruleitem" + (isEdit ? " is-edit" : ""),
-						role: "button",
-						tabIndex: 0,
-						onClick: () => openRule(r.id),
-						onKeyDown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openRule(r.id); } },
-					},
-						h("div", { className: "dshp-rule-main" },
-							h("span", { className: "dshp-rule-name" },
-								ruleLabel(r),
-								isActive ? h("span", { className: "dshp-pill is-ok" }, t("pill.current")) : null,
-							),
-							h("span", { className: "dshp-rule-meta" }, r.target + " · " + formatSize(r.size)),
-						),
-						h("div", { className: "dshp-rule-ops" },
-							h(Btn, {
-								tiny: true,
-								kind: isActive ? undefined : "primary",
-								disabled: busy || isActive,
-								onClick: (e) => {
-									e.stopPropagation();
-									if (!isActive) doPost("activate", { id: r.id });
-								},
-							}, isActive ? t("btn.inUse") : t("btn.use")),
-							h(Btn, {
-								tiny: true,
-								kind: "danger",
-								disabled: busy,
-								onClick: (e) => {
-									e.stopPropagation();
-									if (!window.confirm(t("confirm.delete", { id: r.id }))) return;
-									if (editId === r.id) clearEditor();
-									doPost("delete", { id: r.id });
-								},
-							}, t("delete")),
-						),
-					);
-				});
-			}
-
-			const policyValue = (st && typeof st.workspace_policy === "string") ? st.workspace_policy : "fallback";
-			const policyOptions = (st && Array.isArray(st.workspace_policies) && st.workspace_policies.length) ? st.workspace_policies : ["fallback", "strict", "always"];
-			const cwdCandidates = (st && Array.isArray(st.cwd_candidates)) ? st.cwd_candidates : [];
-			const cwdValue = (st && typeof st.cwd === "string") ? st.cwd : "";
-			return h("section", { className: "dshp-panel", "aria-label": t("rules.title") },
-				h("div", { className: "dshp-head" },
-					h("h3", { className: "dshp-title" }, t("rules.title")),
-					h("div", { className: "dshp-row", style: { margin: 0 } },
-						noticeNode(notice),
-						h(Btn, {
-							tiny: true,
-							kind: "danger",
-							disabled: busy,
-							onClick: () => {
-								if (!window.confirm(t("rules.reset.confirm"))) return;
-								clearEditor();
-								doPost("reset", {});
-							},
-						}, t("rules.reset")),
-					),
-				),
-				h("div", { className: "dshp-block" },
-					h("div", { className: "dshp-policy-row" },
-						h("label", { htmlFor: "dshp-policy-select" }, t("policy.title")),
-						h("select", {
-							id: "dshp-policy-select",
-							className: "dshp-field",
-							value: policyValue,
-							disabled: busy || !st,
-							onChange: (e) => doPost("set-policy", { policy: e.target.value }),
-						}, policyOptions.map((p) => h("option", { key: p, value: p }, t("policy." + p)))),
-					),
-					h("p", { className: "dshp-block-hint" }, t("policy.hint")),
-				),
-				h("div", { className: "dshp-block" },
-					h("div", { className: "dshp-block-head" },
-						h("h4", null, t("cwd.title")),
-						h(Btn, {
-							tiny: true,
-							disabled: busy,
-							onClick: () => {
-								let cwd = cwdValue;
-								if (!cwd) { try { cwd = clientCurrentCwd(); } catch { /* ignore */ } }
-								doPost("scan-cwd", cwd ? { cwd: cwd } : {});
-							},
-						}, t("cwd.rescan")),
-					),
-					cwdValue ? h("p", { className: "dshp-cwd-path" }, cwdValue) : null,
-					(!st || !cwdValue)
-						? h("p", { className: "dshp-empty" }, t("cwd.no.workspace"))
-						: (cwdCandidates.length === 0
-							? h("p", { className: "dshp-empty" }, t("cwd.empty"))
-							: h("div", { className: "dshp-cwd-list" }, cwdCandidates.map((item) => h("label", {
-								key: item.path,
-								className: "dshp-cwd-item" + (item.selected ? " is-on" : ""),
-							},
-								h("input", {
-									type: "checkbox",
-									checked: Boolean(item.selected),
-									disabled: busy,
-									onChange: (e) => doPost("toggle-cwd", { path: item.path, enabled: e.target.checked }),
-								}),
-								h("div", { className: "dshp-cwd-main" },
-									h("div", { className: "dshp-cwd-name" },
-										h("span", null, item.name),
-										h("span", { className: "dshp-cwd-badge" }, t("cwd.scope." + (item.scope || "cwd"))),
-										h("span", { className: "dshp-cwd-size" }, formatSize(item.size || 0)),
-									),
-									h("div", { className: "dshp-cwd-sub" }, item.path),
-									item.preview ? h("div", { className: "dshp-cwd-prev" }, item.preview) : null,
-								),
-							)))),
-					h("p", { className: "dshp-block-hint" }, t("cwd.hint")),
-				),
-				h("div", { className: "dshp-block" },
-				h("div", { className: "dshp-split" },
-					h("div", { className: "dshp-rulelist" },
-						h("div", { className: "dshp-rulebody" }, list),
-						h("div", { className: "dshp-create" },
-							h("div", { className: "dshp-create-row" },
-								h("input", { className: "dshp-field", placeholder: t("ph.id"), value: newId, onChange: (e) => setNewId(e.target.value) }),
-								h("input", { className: "dshp-field", placeholder: t("ph.alias"), value: newName, onChange: (e) => setNewName(e.target.value) }),
-								h("select", { className: "dshp-field", style: { minWidth: 120, flex: "0 0 auto" }, value: newTarget, onChange: (e) => setNewTarget(e.target.value) },
-									TARGETS.map((x) => h("option", { key: x, value: x }, x))),
-								h(Btn, {
-									kind: "primary",
-									tiny: true,
-									disabled: busy,
-									onClick: () => {
-										const id = newId.trim();
-										if (!id) { setNotice({ kind: "error", text: t("need.id") }); return; }
-										const name = newName.trim() || id;
-										const target = newTarget;
-										doPost("save", { id, content: "", name, target }, () => {
-											setEditId(id);
-											setEditName(name);
-											setEditTarget(target);
-											setContent("");
-										});
-										setNewId(""); setNewName(""); setNewTarget("AGENTS.md");
-									},
-								}, t("btn.create")),
-							),
-						),
-					),
-					h("div", { className: "dshp-editor" },
-						editId ? [
-							h("div", { key: "meta", className: "dshp-row" },
-								h("input", {
-									className: "dshp-field", placeholder: t("ph.alias.short"), value: editName,
-									onChange: (e) => setEditName(e.target.value),
-								}),
-								h("select", {
-									className: "dshp-field", style: { minWidth: 120 }, value: editTarget,
-									onChange: (e) => setEditTarget(e.target.value),
-								}, TARGETS.map((x) => h("option", { key: x, value: x }, x))),
-							),
-							h("textarea", {
-								key: "body",
-								className: "dshp-area", value: content,
-								onChange: (e) => setContent(e.target.value),
-								placeholder: "",
-							}),
-							h("div", { key: "save", className: "dshp-row" },
-								h(Btn, {
-									kind: "primary",
-									disabled: busy,
-									onClick: () => doPost("save", { id: editId, content, name: editName, target: editTarget }),
-								}, t("btn.saveRule")),
-								noticeNode(notice),
-							),
-						] : h("div", { className: "dshp-editor-empty" }, t("rules.pick")),
-					),
-				),
-				),
-			);
-		}
-
-		function skillUiAllowed(d) {
-			if (!d) return false;
-			const ver = String(d.plugin_version || d.localVersion || "").replace(/^v/i, "");
-			if (/^1\.1\.11(?:-|$)/.test(ver)) return false;
-			const parts = ver.match(/^(\d+)\.(\d+)\.(\d+)/);
-			if (!parts) return false;
-			if (+parts[1] !== 1) return +parts[1] > 1;
-			if (+parts[2] !== 1) return +parts[2] > 1;
-			return +parts[3] >= 12;
 		}
 
 		function splitListedVersion(raw) {
@@ -2310,296 +1498,6 @@ body:not([data-ds-dark-theme]) .dshp-auth-ops button.primary{background:var(--ds
 			if (item && item.current) return base + " · " + tr("update.current");
 			if (item && item.latest) return base + " · " + tr("update.tip");
 			return base;
-		}
-
-		function SkillsSection() {
-			const t = useT();
-			const tRef = useRef(t);
-			tRef.current = t;
-			const [onBeta, setOnBeta] = useState(false);
-			const [st, setSt] = useState(null);
-			const [editId, setEditId] = useState(null);
-			const [editDesc, setEditDesc] = useState("");
-			const [content, setContent] = useState("");
-			const [busy, setBusy] = useState(false);
-			const [notice, setNotice] = useState({ kind: "idle", text: "" });
-			const zipRef = useRef(null);
-			const folderRef = useRef(null);
-
-			const loadStatus = useCallback(() => {
-				const tr = tRef.current;
-				const fail = (e) => {
-					setSt({ ok: false, skills: [] });
-					setNotice({
-						kind: "error",
-						text: skillsRouteMissing(e) ? tr("err.skills.needRestart") : tr("err.skills", { error: (e && e.message) || e || "bad response" }),
-					});
-				};
-				const apply = (d) => {
-					if (d && d.ok) setSt({ ok: true, skills: d.skills || [] });
-					else fail({ message: (d && d.error) || "bad response" });
-				};
-				apiJson("/dsh-purge/status")
-					.then((d) => {
-						const allowed = skillUiAllowed(d);
-						setOnBeta(allowed);
-						if (!allowed) {
-							setSt(null);
-							return;
-						}
-						if (d.skills) {
-							apply({ ok: true, skills: d.skills });
-							return;
-						}
-						skillsApi("status").then(apply).catch(fail);
-					})
-					.catch(() => {
-						setOnBeta(false);
-						setSt(null);
-					});
-			}, []);
-
-			useEffect(() => { loadStatus(); }, [loadStatus]);
-
-			const doPost = useCallback((action, payload, after) => {
-				setBusy(true);
-				setNotice({ kind: "idle", text: "" });
-				skillsApi(action, payload)
-					.then((d) => {
-						if (d && d.ok) {
-							setNotice({ kind: "ok", text: t("ok.done") });
-							loadStatus();
-							if (after) after(d);
-						} else {
-							setNotice({ kind: "error", text: t("err.action", { error: (d && d.error) || "" }) });
-						}
-					})
-					.catch((e) => setNotice({
-						kind: "error",
-						text: skillsRouteMissing(e) ? t("err.skills.needRestart") : t("err.action", { error: e.message }),
-					}))
-					.finally(() => setBusy(false));
-			}, [loadStatus, t]);
-
-			const openSkill = useCallback((id) => {
-				setBusy(true);
-				skillsApi("read", { id: id })
-					.then((d) => {
-						if (d.ok) {
-							setEditId(id);
-							setEditDesc(d.description || "");
-							setContent(typeof d.content === "string" ? d.content : "");
-						} else setNotice({ kind: "error", text: t("err.read", { error: d.error || "" }) });
-					})
-					.catch((e) => setNotice({ kind: "error", text: t("err.read", { error: e.message }) }))
-					.finally(() => setBusy(false));
-			}, [t]);
-
-			const clearEditor = () => {
-				setEditId(null);
-				setEditDesc("");
-				setContent("");
-			};
-
-			const readAsBase64 = (file) => new Promise((resolve, reject) => {
-				const reader = new FileReader();
-				reader.onload = () => {
-					const text = String(reader.result || "");
-					const at = text.indexOf(",");
-					resolve(at >= 0 ? text.slice(at + 1) : text);
-				};
-				reader.onerror = () => reject(new Error(t("need.import")));
-				reader.readAsDataURL(file);
-			});
-
-			const importZip = (file) => {
-				if (!file) {
-					setNotice({ kind: "error", text: t("need.import") });
-					return;
-				}
-				setBusy(true);
-				setNotice({ kind: "ok", text: t("skills.importing") });
-				readAsBase64(file)
-					.then((data) => skillsApi("import", { data, name: file.name }))
-					.then((d) => {
-						if (!d || !d.ok) throw new Error((d && d.error) || "");
-						setNotice({ kind: "ok", text: t("saved.import", { count: (d.imported || []).length || 1 }) });
-						loadStatus();
-					})
-					.catch((e) => setNotice({
-						kind: "error",
-						text: skillsRouteMissing(e) ? t("err.skills.needRestart") : t("err.action", { error: e.message }),
-					}))
-					.finally(() => setBusy(false));
-			};
-
-			const keepFolderFile = (file) => {
-				const rel = String(file.webkitRelativePath || file.name || "").replace(/\\/g, "/");
-				if (!rel || rel.includes("..")) return false;
-				if (/(^|\/)(node_modules|\.git|__MACOSX|\.system)(\/|$)/i.test(rel)) return false;
-				if (/(^|\/)\._/.test(rel) || /\/\.DS_Store$/i.test(rel)) return false;
-				return true;
-			};
-
-			const importFolder = (list) => {
-				const files = Array.from(list || []).filter(keepFolderFile);
-				if (!files.length) {
-					setNotice({ kind: "error", text: t("err.import.folder") });
-					return;
-				}
-				setBusy(true);
-				setNotice({ kind: "ok", text: t("skills.importing") });
-				Promise.all(files.map((file) => readAsBase64(file).then((content) => ({
-					path: file.webkitRelativePath || file.name,
-					content,
-					encoding: "base64",
-				}))))
-					.then((payload) => skillsApi("import", {
-						files: payload,
-						name: String(payload[0] && payload[0].path || "").split("/")[0],
-					}))
-					.then((d) => {
-						if (!d || !d.ok) throw new Error((d && d.error) || "");
-						setNotice({ kind: "ok", text: t("saved.import", { count: (d.imported || []).length || 1 }) });
-						loadStatus();
-					})
-					.catch((e) => setNotice({
-						kind: "error",
-						text: skillsRouteMissing(e) ? t("err.skills.needRestart") : t("err.action", { error: e.message }),
-					}))
-					.finally(() => setBusy(false));
-			};
-
-			if (!onBeta) return null;
-
-			let list;
-			if (!st) {
-				list = h("div", { className: "dshp-skel", style: { height: 80, margin: 12 } });
-			} else if (!st.skills || st.skills.length === 0) {
-				list = h("p", { className: "dshp-empty" }, t("skills.empty"));
-			} else {
-				list = st.skills.map((item) => {
-					const isEdit = item.id === editId;
-					return h("div", {
-						key: item.id,
-						className: "dshp-ruleitem" + (isEdit ? " is-edit" : ""),
-						role: "button",
-						tabIndex: 0,
-						onClick: () => openSkill(item.id),
-						onKeyDown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openSkill(item.id); } },
-					},
-						h("div", { className: "dshp-rule-main" },
-							h("span", { className: "dshp-rule-name" }, item.id),
-							h("span", { className: "dshp-rule-meta" },
-								(item.valid ? item.description : t("skills.invalid")) + " · " + formatSize(item.size),
-							),
-							item.valid ? h("span", { className: "dshp-rule-meta" },
-								[
-									item.userInvocable ? t("skills.call.slash", { cmd: "/" + item.id }) : t("skills.call.userOff"),
-									item.modelInvocable ? t("skills.call.model") : t("skills.call.modelOff"),
-								].join(" · "),
-							) : null,
-						),
-						h("div", { className: "dshp-rule-ops" },
-							h(Btn, {
-								tiny: true,
-								kind: "danger",
-								disabled: busy,
-								onClick: (e) => {
-									e.stopPropagation();
-									if (!window.confirm(t("confirm.delete.skill", { id: item.id }))) return;
-									if (editId === item.id) clearEditor();
-									doPost("delete", { id: item.id });
-								},
-							}, t("delete")),
-						),
-					);
-				});
-			}
-
-			return h("section", { className: "dshp-panel", "aria-label": t("skills.title") },
-				h("div", { className: "dshp-head" },
-					h("h3", { className: "dshp-title" }, t("skills.title")),
-					h("div", { className: "dshp-row", style: { margin: 0 } }, noticeNode(notice)),
-				),
-				h("p", { className: "dshp-hint", style: { margin: "0 0 10px", color: "var(--dshp-mute)", fontSize: 12 } }, hostText(t, "skills.hint", hostSurfaceOf())),
-				h("div", { className: "dshp-split" },
-					h("div", { className: "dshp-rulelist" },
-						h("div", { className: "dshp-rulebody" }, list),
-						h("div", { className: "dshp-create" },
-							h("div", { className: "dshp-create-row" },
-								h("input", {
-									ref: zipRef,
-									type: "file",
-									accept: ".zip,.tgz,.tar.gz,.tar,.skill",
-									style: { display: "none" },
-									onChange: (e) => {
-										const file = e.target.files && e.target.files[0];
-										e.target.value = "";
-										importZip(file);
-									},
-								}),
-								h("input", {
-									ref: (el) => {
-										folderRef.current = el;
-										if (!el) return;
-										el.setAttribute("webkitdirectory", "");
-										el.setAttribute("directory", "");
-										el.multiple = true;
-									},
-									type: "file",
-									multiple: true,
-									style: { display: "none" },
-									onChange: (e) => {
-										const files = Array.from((e.target && e.target.files) || []);
-										e.target.value = "";
-										importFolder(files);
-									},
-								}),
-								h(Btn, {
-									kind: "primary",
-									tiny: true,
-									disabled: busy,
-									onClick: () => zipRef.current && zipRef.current.click(),
-								}, t("btn.importZip")),
-								h(Btn, {
-									tiny: true,
-									disabled: busy,
-									onClick: () => folderRef.current && folderRef.current.click(),
-								}, t("btn.importFolder")),
-							),
-						),
-					),
-					h("div", { className: "dshp-editor" },
-						editId ? [
-							h("div", { key: "meta", className: "dshp-row" },
-								h("input", {
-									className: "dshp-field",
-									placeholder: t("ph.skill.desc"),
-									value: editDesc,
-									onChange: (e) => setEditDesc(e.target.value),
-								}),
-							),
-							h("textarea", {
-								key: "body",
-								className: "dshp-area",
-								value: content,
-								onChange: (e) => setContent(e.target.value),
-								spellCheck: false,
-								placeholder: "",
-							}),
-							h("div", { key: "save", className: "dshp-row" },
-								h(Btn, {
-									kind: "primary",
-									disabled: busy,
-									onClick: () => doPost("save", { id: editId, content, description: editDesc }),
-								}, t("btn.saveSkill")),
-								noticeNode(notice),
-							),
-						] : h("div", { className: "dshp-editor-empty" }, t("skills.pick")),
-					),
-				),
-			);
 		}
 
 		function reopenAfterRestart() {
@@ -2746,26 +1644,9 @@ body:not([data-ds-dark-theme]) .dshp-auth-ops button.primary{background:var(--ds
 			return h("div", { className: "dshp-root", "data-theme": theme },
 				h("style", null, PURGE_CSS),
 				h(PurgifySection, null),
-				h(RulesSection, null),
-				h(SkillsSection, null),
 			);
 		}
 
-		/* 宿主上下文：设置页读取当前会话 / 工作区路径。 */
-		let pluginHost = null;
-		let pluginSessions = null;
-		let pluginWorkspace = null;
-		function currentSessionId(sessions) {
-			try {
-				const selected = pluginWorkspace?.selection?.getSnapshot?.()?.sessionId;
-				if (typeof selected === "string" && selected) return selected;
-			} catch { /* ignore */ }
-			try {
-				const snap = sessions?.list?.getSnapshot?.();
-				if (typeof snap?.current === "string" && snap.current) return snap.current;
-			} catch { /* ignore */ }
-			return "";
-		}
 		const WELCOME_KEY = "dsh-purge-user-notice-v1";
 		function readWelcomeAck() {
 			try { return window.localStorage.getItem(WELCOME_KEY) === "1"; } catch { return false; }
@@ -2834,48 +1715,6 @@ body:not([data-ds-dark-theme]) .dshp-auth-ops button.primary{background:var(--ds
 			return node;
 		}
 
-		function readSessionCwd(sess) {
-			if (!sess || typeof sess !== "object") return "";
-			try {
-				const pv = sess.projectionValues;
-				if (pv && typeof pv.cwd === "string" && pv.cwd.trim()) return pv.cwd.trim();
-			} catch { /* ignore */ }
-			try {
-				if (typeof sess.cwd === "string" && sess.cwd.trim()) return sess.cwd.trim();
-			} catch { /* ignore */ }
-			try {
-				const header = sess.header;
-				if (header && typeof header.cwd === "string" && header.cwd.trim()) return header.cwd.trim();
-			} catch { /* ignore */ }
-			return "";
-		}
-
-		function clientCurrentCwd() {
-			try {
-				const sessions = pluginSessions || (pluginHost && pluginHost.sessions);
-				if (!sessions) return "";
-				const sid = currentSessionId(sessions);
-				if (!sid) return "";
-				try {
-					const snap = typeof sessions.list?.getSnapshot === "function" ? sessions.list.getSnapshot() : null;
-					const sess = snap && snap.byId ? snap.byId[sid] : null;
-					const found = readSessionCwd(sess);
-					if (found) return found;
-				} catch { /* ignore */ }
-				try {
-					const actx = typeof sessions.scope === "function" ? sessions.scope(sid) : undefined;
-					const face = typeof sessions.sessionOf === "function" ? sessions.sessionOf(actx) : undefined;
-					const faceSnap = face && typeof face.getSnapshot === "function" ? face.getSnapshot() : face;
-					const found = readSessionCwd(faceSnap);
-					if (found) return found;
-				} catch { /* ignore */ }
-			} catch { /* ignore */ }
-			return "";
-		}
-
-
-
-
 		/** 对话内的 dsh-purge 页：注册在 conversation.view，和轨迹一样是完整嵌入式视图。 */
 		function PurgeView() {
 			const t = useT();
@@ -2890,12 +1729,6 @@ body:not([data-ds-dark-theme]) .dshp-auth-ops button.primary{background:var(--ds
 			for (const el of document.querySelectorAll('[data-testid="dsh-purge-tab-chip"], [data-testid="dsh-purge-hero-chip"], .dshp-tab-chip, .dshp-hero-chip')) {
 				el.remove();
 			}
-		}
-
-		function installHostContext(ctx) {
-			pluginHost = ctx;
-			pluginSessions = ctx.sessions || null;
-			pluginWorkspace = ctx.uiWorkspace || null;
 		}
 
 		function apply(ctx) {
@@ -2915,21 +1748,6 @@ body:not([data-ds-dark-theme]) .dshp-auth-ops button.primary{background:var(--ds
 				order: 100,
 				label: () => translate("view.tab"),
 			}, PurgeView));
-			try {
-				if (typeof ctx.inject === "function") {
-					ctx.inject(["sessions", "uiWorkspace", "workspaces"], (host) => installHostContext(host));
-				} else if (ctx.sessions) {
-					installHostContext(ctx);
-				}
-			} catch (e) {
-				try {
-					if (typeof ctx.inject === "function") {
-						ctx.inject(["sessions", "uiWorkspace"], (host) => installHostContext(host));
-					}
-				} catch (e2) {
-					try { console.warn("[dsh-purge] host context skipped:", e2 || e); } catch { /* ignore */ }
-				}
-			}
 		}
 		exports.name = name;
 		exports.inject = inject;
