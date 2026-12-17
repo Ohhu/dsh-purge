@@ -14,7 +14,7 @@
 ```
 dsh-purge/
 ├─ bin/
-│  └─ dsh-purge.js                 命令行入口：--status/--apply/--revert/--uninstall/--edit/--surface=web|desktop
+│  └─ dsh-purge.js                 命令行入口：--status/--apply/--revert/--uninstall/--edit/--mode/--surface=web|desktop
 ├─ lib/                            补丁与宿主适配（Node 侧）
 │  ├─ index.js                     Cordis 插件壳：面板服务、/purge 与 /skills 命令、purge_* 工具、新会话权限（按补丁档钉死/归位）
 │  ├─ core.js                      核心：补丁表、应用/回滚、DSH_HOME 探测、按宿主面枚举补丁根、状态计算（最大的单个模块）
@@ -55,15 +55,11 @@ dsh-purge/
 │  └─ build-patch-dashboard.mjs    从 lib/core.js 补丁表 + lib/patch-mode.js 档位生成 docs/patch-dashboard.html（纯静态，不读安装状态）
 ├─ docs/
 │  ├─ banner.svg                   README 顶部横幅
-│  ├─ patch-dashboard.html         补丁看板（脚本生成，勿手改）
-│  └─ preview/                     README 用的界面截图
-│     ├─ dock-clean.png            清洗页
-│     ├─ settings.png              补丁分组
-│     └─ patch-dashboard.png       补丁看板截图
+│  └─ patch-dashboard.html         补丁看板（脚本生成，勿手改）
 ├─ .github/workflows/release.yml   推 master 自动打包发布
 ├─ client.js                       对话内 Purge 视图（conversation.view 注册的清洗页；直接手改）
 ├─ cordis.patch.yml                插件 bundle 配置：patch 入口与默认 config
-├─ screenshots.json                README 截图清单
+├─ screenshots.json                截图清单（旧界面截图已移除，当前为空）
 ├─ release-notes.md                版本变更说明
 ├─ package.json                    包元信息、files 清单、dsh 安装方式
 ├─ README.md                       中文说明（唯一一份）
